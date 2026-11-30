@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 
 let
   # After kanshi moves or enables an output, Hyprland 0.52 doesn't fully
@@ -31,6 +31,13 @@ in
       (p: p // { profile = p.profile // { exec = [ "${redrawOutputs}" ]; }; })
       (import ./display-profiles.nix);
   };
+
+  # kanshi only reads its config at startup and the unit has no reload
+  # command, so restart it whenever the config changes; otherwise a rebuild
+  # keeps the old profiles and hooks running until the next login.
+  systemd.user.services.kanshi.Unit.X-Restart-Triggers = [
+    "${config.xdg.configFile."kanshi/config".source}"
+  ];
 
   gtk = {
     enable = true;
