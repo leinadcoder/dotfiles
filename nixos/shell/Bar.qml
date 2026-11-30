@@ -30,6 +30,35 @@ PanelWindow {
     WlrLayershell.namespace: "quickshell-bar"
     WlrLayershell.layer: WlrLayer.Top
 
+    // When kanshi moves this screen (e.g. x=0 <-> x=1920 on Super+F1/F2) or
+    // changes its size or scale, Quickshell 0.2.1 keeps rendering the existing
+    // surface with the old geometry: the bar's content shows shifted by the
+    // distance moved, with a black block beside it. Re-create the surface once
+    // the change has settled.
+    property bool mapped: true
+    visible: mapped
+
+    Connections {
+        target: root.modelData
+        function onGeometryChanged() { remap.restart(); }
+        function onLogicalPixelDensityChanged() { remap.restart(); }
+    }
+
+    Timer {
+        id: remap
+        interval: 300
+        onTriggered: {
+            root.mapped = false;
+            remapShow.start();
+        }
+    }
+
+    Timer {
+        id: remapShow
+        interval: 50
+        onTriggered: root.mapped = true
+    }
+
     Rectangle {
         anchors {
             left: parent.left

@@ -3,19 +3,6 @@
 let
   theme = import ./theme.nix;
   c = theme.colors;
-
-  # After kanshi moves or enables an output, Hyprland 0.52 doesn't always
-  # repaint all of it (a moved monitor's bar stayed partly black until
-  # something damaged the whole screen). Once the profile settles, damage
-  # every output: setting a `decoration:` keyword makes Hyprland repaint and
-  # re-layout all monitors. It is set to its current value (theme.nix), so
-  # nothing changes. Not `forcerendererreload`: that mode-sets every output a
-  # second time, which raced the first one ("Cannot commit when a page-flip
-  # is awaiting") and could leave a screen showing a stale frame.
-  redrawOutputs = pkgs.writeShellScript "redraw-outputs" ''
-    sleep 1
-    ${pkgs.hyprland}/bin/hyprctl keyword decoration:dim_strength ${toString theme.focus.dimStrength} >/dev/null
-  '';
 in
 {
   imports = [
@@ -31,11 +18,12 @@ in
     ./modules/hypridle.nix
   ];
 
+  # No per-profile hook: the shell's bars re-create their surfaces when their
+  # screen moves or rescales (shell/Bar.qml), which is what the old waybar
+  # reload and redraw hooks were working around.
   services.kanshi = {
     enable = true;
-    settings = map
-      (p: p // { profile = p.profile // { exec = [ "${redrawOutputs}" ]; }; })
-      (import ./display-profiles.nix);
+    settings = import ./display-profiles.nix;
   };
 
   # kanshi only reads its config at startup and the unit has no reload
