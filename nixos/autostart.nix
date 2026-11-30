@@ -8,9 +8,6 @@
       # Quickshell desktop shell: the top bar (see quickshell.nix).
       "qs"
 
-      # Notification daemon.
-      "swaync"
-
       # Wallpaper daemon.
       "hyprpaper"
 

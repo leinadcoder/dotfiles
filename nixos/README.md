@@ -11,12 +11,11 @@ Configuración base generada para el host `coder` y el usuario `leinad`.
 - `packages.nix`: aplicaciones de usuario.
 - `hyprland.nix`: configuración principal de Hyprland.
 - `keybindings.nix`: atajos migrados desde Qtile.
-- `quickshell.nix` + `shell/`: barra superior (Quickshell).
+- `quickshell.nix` + `shell/`: barra superior, centro de control, OSD de volumen y notificaciones (Quickshell).
 - `rofi.nix`: launcher.
 - `ghostty.nix`: terminal.
 - `theme.nix`: paleta centralizada.
 - `autostart.nix`: procesos de inicio de sesión.
-- `modules/swaync.nix`: notificaciones.
 - `hyprpaper.nix`: wallpaper.
 
 ## Pendiente durante instalación

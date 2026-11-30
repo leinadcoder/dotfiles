@@ -11,6 +11,7 @@ Singleton {
     readonly property string chevronRight: "M9 6l6 6-6 6"
     readonly property string chevronLeft: "M15 6l-6 6 6 6"
     readonly property string check: "M5 12l5 5 9-10"
+    readonly property string close: "M6 6l12 12M18 6L6 18"
     readonly property string padlock: "M7 11h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z M8 11V8a4 4 0 0 1 8 0v3"
     readonly property string moon: "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"
     readonly property string logout: "M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4 M15 8l4 4-4 4M19 12H9"

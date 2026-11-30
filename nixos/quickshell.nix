@@ -1,7 +1,8 @@
 { pkgs, lib, ... }:
 
-# Quickshell desktop shell: the bar, the volume OSD and the control centre
-# (and, in phase 5, notifications). The QML lives in ./shell and is deployed
+# Quickshell desktop shell: the bar, the volume OSD, the control centre
+# and notifications (popups + history; the shell owns
+# org.freedesktop.Notifications). The QML lives in ./shell and is deployed
 # to ~/.config/quickshell; Theme.qml, Audio.qml and Commands.qml are generated
 # here so every colour comes from theme.nix, the volume curve from
 # audio-curve.nix, and every command is a store path.
@@ -98,6 +99,14 @@ let
             readonly property int powerRadius: ${toString cc.power.radius}
         }
 
+        readonly property QtObject notification: QtObject {
+            readonly property int width: ${toString theme.notification.width}
+            readonly property int padding: ${toString theme.notification.padding}
+            readonly property int gap: ${toString theme.notification.gap}
+            readonly property int iconSize: ${toString theme.notification.iconSize}
+            readonly property int urgentBorder: ${toString theme.notification.urgentBorder}
+        }
+
         readonly property QtObject osd: QtObject {
             readonly property int width: ${toString theme.osd.width}
             readonly property int height: ${toString theme.osd.height}
@@ -144,7 +153,9 @@ let
         readonly property string hyprctl: "${pkgs.hyprland}/bin/hyprctl"
         readonly property string hyprlock: "${pkgs.hyprlock}/bin/hyprlock"
         readonly property string systemctl: "${pkgs.systemd}/bin/systemctl"
-        readonly property string swayncClient: "${pkgs.swaynotificationcenter}/bin/swaync-client"
+        // Long-running children go through `setpriv --pdeathsig TERM --`:
+        // Quickshell doesn't stop them when it is killed or crashes.
+        readonly property string setpriv: "${pkgs.util-linux}/bin/setpriv"
     }
   '';
 

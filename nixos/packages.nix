@@ -11,7 +11,6 @@
 
     # Launcher / bar / desktop services
     rofi
-    swaynotificationcenter
     hyprpaper
     hyprsunset
     polkit_gnome

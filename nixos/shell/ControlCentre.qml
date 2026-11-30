@@ -233,20 +233,9 @@ PanelWindow {
                     }
                 }
 
-                // 4. Notifications (history arrives with phase 5)
-                Column {
+                // 4. Notifications
+                NotificationList {
                     width: parent.width
-                    spacing: 8
-
-                    SectionLabel { text: "Notifications" }
-
-                    Text {
-                        leftPadding: 2
-                        text: "No notifications"
-                        color: Theme.color.foregroundMuted
-                        font.family: Theme.font.family
-                        font.pixelSize: Theme.font.sizeSmall
-                    }
                 }
 
                 // 5. Power

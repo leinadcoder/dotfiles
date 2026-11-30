@@ -151,7 +151,8 @@ Singleton {
     Process {
         id: monitorProc
         running: true
-        command: [Commands.nmcli, "monitor"]
+        // Dies with the shell (see Commands.setpriv).
+        command: [Commands.setpriv, "--pdeathsig", "TERM", "--", Commands.nmcli, "monitor"]
         stdout: SplitParser { onRead: settle.restart() }
         onExited: monitorRetry.start()
     }

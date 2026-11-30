@@ -158,6 +158,16 @@ in
     power = { width = 60; height = 44; radius = 10; };
   };
 
+  # Notification popups: stacked top right under the bar, like the control
+  # centre (radius: popover.radius.notification).
+  notification = {
+    width = 380;
+    padding = 14;
+    gap = 8;                             # between stacked popups
+    iconSize = 32;
+    urgentBorder = 1;                    # critical notifications' edge
+  };
+
   # Volume OSD: a pill at the bottom centre (sizes in logical px).
   osd = {
     width = 260;

@@ -20,7 +20,6 @@ in
     ./ghostty.nix
     ./autostart.nix
     ./hyprpaper.nix
-    ./modules/swaync.nix
     ./modules/hyprlock.nix
     ./modules/hypridle.nix
   ];

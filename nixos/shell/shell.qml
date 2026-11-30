@@ -2,6 +2,7 @@
 // which also generates Theme.qml and Commands.qml next to this file.
 import QtQuick
 import Quickshell
+import qs.notifications
 
 ShellRoot {
     // One bar per screen; Quickshell adds and removes bars as outputs come
@@ -21,4 +22,7 @@ ShellRoot {
 
     // Volume OSD; moves to the focused screen each time it shows.
     Osd {}
+
+    // Notification popups (the server itself is services/Notifications.qml).
+    Popups {}
 }
