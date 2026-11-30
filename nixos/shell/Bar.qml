@@ -70,6 +70,7 @@ PanelWindow {
             }
 
             WindowTitle {
+                barScreen: root.modelData
                 monitor: root.monitor
                 height: parent.height
                 leftPadding: Theme.bar.wsGap / 2 + Theme.bar.titleGap

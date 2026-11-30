@@ -1,14 +1,21 @@
-// Title of the last focused window on this bar's monitor, with the same
+// Title of the last focused window on this bar's screen, with the same
 // rewrites and 24-character limit Waybar used.
+//
+// Uses the Wayland window list (ToplevelManager), not Hyprland.activeToplevel
+// or Hyprland.focusedMonitor: in Quickshell 0.2.1 those two can point at
+// deleted objects (after the last window on a workspace closes, or after
+// kanshi removes a monitor), and reading them segfaults the shell. Fixed
+// upstream in 0.3; ToplevelManager clears its pointer correctly in 0.2.1.
 import QtQuick
-import Quickshell.Hyprland
+import Quickshell.Wayland
 import qs
 
 Text {
     id: root
 
-    required property var monitor
-    property var shown: null
+    required property var barScreen   // ShellScreen this bar is on
+    required property var monitor     // its HyprlandMonitor (may be null)
+    property var shown: null          // Toplevel; becomes null when it closes
 
     readonly property int maxLength: 24
     // Whole-title regex matches, as Waybar's `rewrite` did.
@@ -25,12 +32,23 @@ Text {
         return title;
     }
 
+    function onThisScreen(toplevel) {
+        const screens = toplevel.screens;
+        for (let i = 0; i < screens.length; i++)
+            if (screens[i] === barScreen)
+                return true;
+        return false;
+    }
+
     function update() {
-        const top = Hyprland.activeToplevel;
-        if (top && top.monitor === monitor)
-            shown = top;
-        else if (!top && Hyprland.focusedMonitor === monitor)
+        const top = ToplevelManager.activeToplevel;
+        if (top) {
+            if (onThisScreen(top))
+                shown = top;
+        } else if (monitor?.focused) {
+            // Focus moved to an empty workspace on this screen.
             shown = null;
+        }
     }
 
     readonly property string full: shown ? rewrite(shown.title) : ""
@@ -46,14 +64,20 @@ Text {
     Component.onCompleted: update()
 
     Connections {
-        target: Hyprland
+        target: ToplevelManager
         function onActiveToplevelChanged() { root.update(); }
-        function onFocusedMonitorChanged() { root.update(); }
     }
 
-    // A toplevel's monitor can resolve after it becomes active.
+    // A window's screens can resolve after it becomes active, and focus can
+    // move between screens without the active window changing.
     Connections {
-        target: Hyprland.activeToplevel
-        function onMonitorChanged() { root.update(); }
+        target: ToplevelManager.activeToplevel
+        function onScreensChanged() { root.update(); }
+    }
+
+    Connections {
+        target: root.monitor
+        ignoreUnknownSignals: true
+        function onFocusedChanged() { root.update(); }
     }
 }
