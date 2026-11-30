@@ -147,11 +147,11 @@ in
       ];
 
       # Blur behind the shell's popovers (OSD, control centre, notifications).
-      # ignorealpha keeps their transparent shadow margins unblurred. The bar
+      # ignorealpha keeps their shadows unblurred (see theme.nix). The bar
       # ("quickshell-bar") is deliberately not blurred.
       layerrule = [
         "blur, quickshell-popover"
-        "ignorealpha 0.2, quickshell-popover"
+        "ignorealpha ${toString theme.popover.blurIgnoreAlpha}, quickshell-popover"
       ];
 
       # Initial floating rules migrated from Qtile's floating_layout rules.

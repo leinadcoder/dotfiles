@@ -133,6 +133,10 @@ in
       { y = 18; blur = 44; color = { hex = colors.shadow; alpha = 0.50; }; }
       { y = 2; blur = 6; color = { hex = colors.shadow; alpha = 0.30; }; }
     ];
+    # Hyprland blurs only pixels more opaque than this. It must sit between
+    # the darkest shadow (0.50) and the fill (0.80), or the shadow under a
+    # popover gets blurred too and shows as a band below it.
+    blurIgnoreAlpha = 0.6;
   };
 
   # Volume OSD: a pill at the bottom centre (sizes in logical px).

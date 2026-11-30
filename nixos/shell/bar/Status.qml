@@ -16,7 +16,7 @@ Row {
     BarModule {
         id: volume
 
-        property int wheelDelta: 0
+        property real wheelDelta: 0
 
         text: !Volume.ready ? "" : Volume.muted ? "Muted" : Volume.percent + "%"
         textColor: Volume.muted ? Theme.color.foregroundMuted : Theme.color.foreground
@@ -30,12 +30,15 @@ Row {
                 audioMenu.running = true;
         }
 
-        // One 2% step per wheel notch (120); touchpads send smaller deltas,
-        // so accumulate instead of stepping on every event.
+        // A mouse wheel steps 2% per notch (angleDelta 120). A touchpad
+        // sends small pixel deltas, so it steps 2% per 20 px of finger
+        // travel. Up = louder, as in Waybar.
         onScrolled: wheel => {
-            wheelDelta += wheel.angleDelta.y;
-            while (wheelDelta >= 120) { Volume.up(2); wheelDelta -= 120; }
-            while (wheelDelta <= -120) { Volume.down(2); wheelDelta += 120; }
+            const touchpad = wheel.pixelDelta.y !== 0;
+            const unit = touchpad ? 20 : 120;
+            wheelDelta += touchpad ? wheel.pixelDelta.y : wheel.angleDelta.y;
+            while (wheelDelta >= unit) { Volume.up(2); wheelDelta -= unit; }
+            while (wheelDelta <= -unit) { Volume.down(2); wheelDelta += unit; }
         }
 
         Process { id: audioMenu; command: [Commands.audioMenu] }
