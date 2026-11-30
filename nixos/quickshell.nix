@@ -19,7 +19,7 @@ let
   winvol = "${import ./volume-curve.nix { inherit pkgs; }}/bin/winvol";
 
   # theme.nix shadow layers -> a QML list for RectangularShadow:
-  # [{ y: 18, blur: 44, color: "#80000000" }, ...]
+  # [{ y: 18, blur: 44, color: "#AARRGGBB" }, ...]
   shadowList = layers: "[" + lib.concatMapStringsSep ", "
     (l: "{ y: ${toString l.y}, blur: ${toString l.blur}, color: \"${qml l.color}\" }")
     layers + "]";

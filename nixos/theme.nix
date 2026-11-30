@@ -8,19 +8,20 @@
 #   theme.fmt.hypr theme.focus.activeBorder  -> "rgba(3b82c44d)"   (Hyprland)
 #   theme.fmt.css  theme.focus.activeBorder  -> "rgba(59, 130, 196, 0.3)"
 #   theme.fmt.qml  theme.focus.activeBorder  -> "#4d3b82c4"        (QML #AARRGGBB)
+#   theme.fmt.hex8 theme.focus.activeBorder  -> "#3b82c44d"        (rofi, CSS #RRGGBBAA)
+# Without alpha, fmt.hypr gives Hyprland's opaque form: "rgb(3b82c4)".
 let
   colors = {
     background = "#0b1017";
-    backgroundAlpha = "#0b1017f2";
-    backgroundRgba = "rgba(11, 16, 23, 0.95)";
 
     surface = "#121a24";
-    surfaceAlpha = "#121a24e8";
-    surfaceRgba = "rgba(18, 26, 36, 0.91)";
+    surfaceLow = "#0f1620";              # between background and surface (sidebars)
     surfaceElevated = "#182230";
     surfaceHover = "#1d2a3a";
 
     border = "#26364a";
+    borderStrong = "#36506c";            # hovered controls
+    borderMuted = "#1b2938";             # disabled controls
     foreground = "#e6edf5";
     foregroundMuted = "#8e9bab";
     inactive = "#536174";
@@ -66,10 +67,13 @@ let
     builtins.head (builtins.match "([0-9]+(\\.[0-9]*[1-9])?)\\.?0*" s);
 
   fmt = {
-    hypr = { hex, alpha ? 1.0 }: "rgba(${rgbHex hex}${byteHex (alphaByte alpha)})";
+    hypr = { hex, alpha ? null }:
+      if alpha == null then "rgb(${rgbHex hex})"
+      else "rgba(${rgbHex hex}${byteHex (alphaByte alpha)})";
     css = { hex, alpha ? 1.0 }:
       "rgba(${toString (channel hex 0)}, ${toString (channel hex 2)}, ${toString (channel hex 4)}, ${alphaCss alpha})";
     qml = { hex, alpha ? 1.0 }: "#${byteHex (alphaByte alpha)}${rgbHex hex}";
+    hex8 = { hex, alpha ? 1.0 }: "#${rgbHex hex}${byteHex (alphaByte alpha)}";
   };
 in
 {
@@ -88,6 +92,15 @@ in
       active = { hex = colors.shadow; alpha = 0.50; };
       inactive = { hex = colors.shadow; alpha = 0.22; };
     };
+  };
+
+  # Translucent panels outside the shell: rofi's window, the greeter frame.
+  surfaceTranslucent = { hex = colors.surface; alpha = 0.91; };
+
+  # Lock screen (modules/hyprlock.nix).
+  lock = {
+    inputFill = { hex = colors.surface; alpha = 0.90; };
+    textShadow = { hex = colors.shadow; alpha = 0.60; };
   };
 
   # Quickshell desktop shell (shell/, quickshell.nix writes these into

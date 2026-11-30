@@ -6,16 +6,12 @@ let
   c = theme.colors;
   fonts = theme.fonts;
 
-  # Convierte "#0b1017" en "0b1017".
-  hex = color:
-    builtins.replaceStrings [ "#" ] [ "" ] color;
+  hypr = theme.fmt.hypr;
+  rgb = hex: hypr { inherit hex; };
+  opaque = hex: hypr { inherit hex; alpha = 1.0; };
 
-  rgb = color:
-    "rgb(${hex color})";
-
-  # Hyprlock acepta colores rgba en formato RRGGBBAA.
-  rgba = color: alpha:
-    "rgba(${hex color}${alpha})";
+  # Pango markup in hyprlock text: `#` starts a comment, so it is written `##`.
+  markup = hex: builtins.replaceStrings [ "#" ] [ "##" ] hex;
 
   wallpaper =
     "${config.home.homeDirectory}/Pictures/wallpapers/lock-screen.jpg";
@@ -67,7 +63,7 @@ in
 
           shadow_passes = 2;
           shadow_size = 4;
-          shadow_color = "rgba(00000099)";
+          shadow_color = hypr theme.lock.textShadow;
         }
 
         # Fecha
@@ -86,7 +82,7 @@ in
 
           shadow_passes = 1;
           shadow_size = 3;
-          shadow_color = "rgba(00000099)";
+          shadow_color = hypr theme.lock.textShadow;
         }
       ];
 
@@ -107,28 +103,28 @@ in
 
           fade_on_empty = false;
 
-          inner_color = rgba c.surface "e6";
-          outer_color = rgba c.border "ff";
+          inner_color = hypr theme.lock.inputFill;
+          outer_color = opaque c.border;
           font_color = rgb c.foreground;
 
-          check_color = rgba c.accentActive "ff";
-          fail_color = rgba c.urgent "ff";
-          capslock_color = rgba c.warning "ff";
+          check_color = opaque c.accentActive;
+          fail_color = opaque c.urgent;
+          capslock_color = opaque c.warning;
 
           font_family = fonts.interface;
 
           placeholder_text =
-            ''<span foreground="##${hex c.foregroundMuted}">Password</span>'';
+            ''<span foreground="${markup c.foregroundMuted}">Password</span>'';
 
           check_text =
-            ''<span foreground="##${hex c.foreground}">Checking…</span>'';
+            ''<span foreground="${markup c.foreground}">Checking…</span>'';
 
           fail_text =
-            ''<span foreground="##${hex c.urgent}">Incorrect password</span>'';
+            ''<span foreground="${markup c.urgent}">Incorrect password</span>'';
 
           shadow_passes = 2;
           shadow_size = 5;
-          shadow_color = "rgba(00000099)";
+          shadow_color = hypr theme.lock.textShadow;
         }
       ];
     };

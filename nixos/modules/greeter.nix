@@ -103,7 +103,7 @@ in
       disable_hyprland_logo = true
       disable_splash_rendering = true
       force_default_wallpaper = 0
-      background_color = rgb(${lib.removePrefix "#" c.background})
+      background_color = ${theme.fmt.hypr { hex = c.background; }}
     }
 
     ecosystem {
@@ -156,7 +156,7 @@ in
       }
 
       frame {
-        background-color: ${c.surfaceRgba};
+        background-color: ${theme.fmt.css theme.surfaceTranslucent};
         border: 1px solid ${c.border};
         border-radius: 16px;
       }

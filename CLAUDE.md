@@ -82,6 +82,8 @@ let theme = import ./theme.nix; in
 
 The palette is "Deep Blue" — dark navy backgrounds (`#0b1017`), blue accents (`#3b82c4`), muted foreground (`#8e9bab`). Change colors here and rebuild; don't patch individual module files.
 
+It is the only place colours are defined: no `.nix` or `.qml` file outside it may contain a hex colour (`grep -rnE '#[0-9a-fA-F]{6}' nixos --include='*.nix' --include='*.qml'` must match only `theme.nix`). Translucent colours are `{ hex; alpha; }` pairs turned into strings with `theme.fmt.hypr` (Hyprland/hyprlock `rgba(RRGGBBAA)`, or `rgb(RRGGBB)` without alpha), `fmt.css` (`rgba(r, g, b, a)`), `fmt.qml` (`#AARRGGBB`) and `fmt.hex8` (`#RRGGBBAA`, rofi). Missing a colour? Add a token to `theme.nix` first.
+
 ## Neovim config
 
 Plugin manager: **Lazy.nvim** (bootstrapped in `lua/user/lazy.lua`).  
