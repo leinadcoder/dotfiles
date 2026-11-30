@@ -105,6 +105,8 @@ let
             readonly property int powerWidth: ${toString cc.power.width}
             readonly property int powerHeight: ${toString cc.power.height}
             readonly property int powerRadius: ${toString cc.power.radius}
+            readonly property int calendarCell: ${toString cc.calendar.cell}
+            readonly property int calendarToday: ${toString cc.calendar.today}
         }
 
         readonly property QtObject notification: QtObject {

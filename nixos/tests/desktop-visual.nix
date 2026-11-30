@@ -44,8 +44,12 @@ pkgs.testers.runNixOSTest {
       qemu.options = [
         "-vga none"
         "-device virtio-gpu-pci,xres=1920,yres=1080"
+        # Fixed date, so the control centre's calendar shows the same month
+        # and "today" on every run (the clock itself is masked).
+        "-rtc base=2026-01-15T10:00:00,clock=vm"
       ];
     };
+    services.timesyncd.enable = false;
 
     # Autologin straight into the user's session instead of the greeter,
     # once Home Manager has written the user's config.

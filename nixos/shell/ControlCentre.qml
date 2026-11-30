@@ -30,6 +30,7 @@ PanelWindow {
         Panels.controlCentreScreen = screen;
         page = "main";
         powerRow.armed = "";
+        calendar.reset();
         Network.refresh();
         NightLight.refresh();
         Brightness.refresh();
@@ -78,7 +79,11 @@ PanelWindow {
 
     WlrLayershell.namespace: "quickshell-popover"
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    // OnDemand, not Exclusive: an exclusive-keyboard layer makes Hyprland
+    // swallow every click on other surfaces, so clicks on the bar or outside
+    // never reached the bar or the focus grab and only Esc closed the panel.
+    // The focus grab still gives the panel the keyboard (Esc, arrow keys).
+    WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     HyprlandFocusGrab {
         windows: [root].concat(root.barWindows)
@@ -127,12 +132,16 @@ PanelWindow {
             x: parent.width - width - Theme.cc.right
             y: Theme.bar.height + Theme.cc.top
             width: Theme.cc.width
-            height: (root.page === "main" ? main.implicitHeight : wifiLoader.implicitHeight) + 2 * Theme.cc.padding
+            // Taller than the screen (calendar + many notifications on the
+            // laptop panel): cap the height and let the content scroll.
+            readonly property real maxContent: (root.screen ? root.screen.height : 1080)
+                - y - Theme.cc.right - 2 * Theme.cc.padding
+            height: (root.page === "main" ? scroller.height : wifiLoader.implicitHeight) + 2 * Theme.cc.padding
             radius: Theme.popover.radiusControlCentre
             color: Theme.popover.fill
 
-            Column {
-                id: main
+            Flickable {
+                id: scroller
                 visible: root.page === "main"
                 anchors {
                     left: parent.left
@@ -140,114 +149,130 @@ PanelWindow {
                     top: parent.top
                     margins: Theme.cc.padding
                 }
-                spacing: Theme.cc.gap
+                height: Math.min(main.implicitHeight, panel.maxContent)
+                contentHeight: main.implicitHeight
+                interactive: contentHeight > height
+                boundsBehavior: Flickable.StopAtBounds
+                clip: true
 
-                // 1. Toggles
-                Grid {
-                    width: parent.width
-                    columns: 2
-                    spacing: Theme.cc.tileGap
-
-                    readonly property real tileWidth: (width - spacing) / 2
-                    readonly property var bt: Bluetooth.defaultAdapter
-                    readonly property var btConnected: bt ? bt.devices.values.filter(d => d.connected) : []
-
-                    Tile {
-                        width: parent.tileWidth
-                        title: "Wi-Fi"
-                        available: Network.hasWifi
-                        active: Network.hasWifi && Network.wifiEnabled
-                        subtitle: !Network.hasWifi ? "No adapter"
-                            : !Network.wifiEnabled ? "Off"
-                            : Network.ssid !== "" ? Network.ssid
-                            : Network.wired ? "On · Ethernet"
-                            : "Not connected"
-                        hasDetails: true
-                        onToggled: Network.setWifi(!Network.wifiEnabled)
-                        onDetails: root.page = "wifi"
-                    }
-
-                    Tile {
-                        width: parent.tileWidth
-                        title: "Bluetooth"
-                        available: !!parent.bt
-                        active: !!parent.bt && parent.bt.enabled
-                        subtitle: !parent.bt ? "Unavailable"
-                            : !parent.bt.enabled ? "Off"
-                            : parent.btConnected.length > 0 ? parent.btConnected[0].name
-                            : "On"
-                        hasDetails: true
-                        onToggled: parent.bt.enabled = !parent.bt.enabled
-                        onDetails: { root.close(); Quickshell.execDetached([Commands.bluemanManager]); }
-                        onLongPressed: { root.close(); Quickshell.execDetached([Commands.bluemanManager]); }
-                    }
-
-                    Tile {
-                        width: parent.tileWidth
-                        title: "Night light"
-                        active: NightLight.on
-                        subtitle: "hyprsunset · " + (NightLight.on ? NightLight.temperature + " K" : "off")
-                        onToggled: NightLight.toggle()
-                    }
-
-                    Tile {
-                        width: parent.tileWidth
-                        title: "Do not disturb"
-                        active: Notifications.dnd
-                        subtitle: Notifications.dnd ? "On" : "Off"
-                        onToggled: Notifications.toggleDnd()
-                    }
-                }
-
-                // 2. Sliders
                 Column {
-                    width: parent.width
-                    topPadding: 4
-                    bottomPadding: 4
-                    spacing: 12
+                    id: main
+                    width: scroller.width
+                    spacing: Theme.cc.gap
 
-                    CcSlider {
+                    // 0. Calendar
+                    Calendar {
+                        id: calendar
                         width: parent.width
-                        label: "Volume"
-                        iconPath: Volume.icon
-                        iconClickable: true
-                        value: Volume.percent
-                        dimmed: Volume.muted
-                        valueText: Volume.muted ? "Muted" : Math.round(shownValue) + "%"
-                        onMoved: v => Volume.set(v)
-                        onIconClicked: Volume.toggleMute()
                     }
 
-                    // Brightness of the screen the control centre is on.
-                    CcSlider {
+                    // 1. Toggles
+                    Grid {
                         width: parent.width
-                        visible: Brightness.available(root.screen)
-                        label: "Brightness"
-                        iconPath: Icons.sun
-                        value: Brightness.percent(root.screen)
-                        onMoved: v => Brightness.set(root.screen, v)
+                        columns: 2
+                        spacing: Theme.cc.tileGap
+
+                        readonly property real tileWidth: (width - spacing) / 2
+                        readonly property var bt: Bluetooth.defaultAdapter
+                        readonly property var btConnected: bt ? bt.devices.values.filter(d => d.connected) : []
+
+                        Tile {
+                            width: parent.tileWidth
+                            title: "Wi-Fi"
+                            available: Network.hasWifi
+                            active: Network.hasWifi && Network.wifiEnabled
+                            subtitle: !Network.hasWifi ? "No adapter"
+                                : !Network.wifiEnabled ? "Off"
+                                : Network.ssid !== "" ? Network.ssid
+                                : Network.wired ? "On · Ethernet"
+                                : "Not connected"
+                            hasDetails: true
+                            onToggled: Network.setWifi(!Network.wifiEnabled)
+                            onDetails: root.page = "wifi"
+                        }
+
+                        Tile {
+                            width: parent.tileWidth
+                            title: "Bluetooth"
+                            available: !!parent.bt
+                            active: !!parent.bt && parent.bt.enabled
+                            subtitle: !parent.bt ? "Unavailable"
+                                : !parent.bt.enabled ? "Off"
+                                : parent.btConnected.length > 0 ? parent.btConnected[0].name
+                                : "On"
+                            hasDetails: true
+                            onToggled: parent.bt.enabled = !parent.bt.enabled
+                            onDetails: { root.close(); Quickshell.execDetached([Commands.bluemanManager]); }
+                            onLongPressed: { root.close(); Quickshell.execDetached([Commands.bluemanManager]); }
+                        }
+
+                        Tile {
+                            width: parent.tileWidth
+                            title: "Night light"
+                            active: NightLight.on
+                            subtitle: "hyprsunset · " + (NightLight.on ? NightLight.temperature + " K" : "off")
+                            onToggled: NightLight.toggle()
+                        }
+
+                        Tile {
+                            width: parent.tileWidth
+                            title: "Do not disturb"
+                            active: Notifications.dnd
+                            subtitle: Notifications.dnd ? "On" : "Off"
+                            onToggled: Notifications.toggleDnd()
+                        }
                     }
-                }
 
-                // 3. Output devices
-                OutputList {
-                    width: parent.width
-                    onSettingsRequested: {
-                        root.close();
-                        Quickshell.execDetached([Commands.pavucontrol]);
+                    // 2. Sliders
+                    Column {
+                        width: parent.width
+                        topPadding: 4
+                        bottomPadding: 4
+                        spacing: 12
+
+                        CcSlider {
+                            width: parent.width
+                            label: "Volume"
+                            iconPath: Volume.icon
+                            iconClickable: true
+                            value: Volume.percent
+                            dimmed: Volume.muted
+                            valueText: Volume.muted ? "Muted" : Math.round(shownValue) + "%"
+                            onMoved: v => Volume.set(v)
+                            onIconClicked: Volume.toggleMute()
+                        }
+
+                        // Brightness of the screen the control centre is on.
+                        CcSlider {
+                            width: parent.width
+                            visible: Brightness.available(root.screen)
+                            label: "Brightness"
+                            iconPath: Icons.sun
+                            value: Brightness.percent(root.screen)
+                            onMoved: v => Brightness.set(root.screen, v)
+                        }
                     }
-                }
 
-                // 4. Notifications
-                NotificationList {
-                    width: parent.width
-                }
+                    // 3. Output devices
+                    OutputList {
+                        width: parent.width
+                        onSettingsRequested: {
+                            root.close();
+                            Quickshell.execDetached([Commands.pavucontrol]);
+                        }
+                    }
 
-                // 5. Power
-                PowerRow {
-                    id: powerRow
-                    width: parent.width
-                    onAction: name => root.run(name)
+                    // 4. Notifications
+                    NotificationList {
+                        width: parent.width
+                    }
+
+                    // 5. Power
+                    PowerRow {
+                        id: powerRow
+                        width: parent.width
+                        onAction: name => root.run(name)
+                    }
                 }
             }
 

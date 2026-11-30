@@ -173,6 +173,7 @@ in
       fill = { hex = colors.background; alpha = 0.55; };
     };
     power = { width = 60; height = 44; radius = 10; };
+    calendar = { cell = 30; today = 26; };  # row height, today's circle
   };
 
   # Notification popups: stacked top right under the bar, like the control

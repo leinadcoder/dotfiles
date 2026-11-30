@@ -44,7 +44,7 @@ nix build -L .#checks.x86_64-linux.desktop-visual   # or: nix flake check
 ./tests/update-baselines.sh                          # after an intentional visual change
 ```
 
-`tests/desktop-visual.nix` boots the real system modules in a 1920x1080 VM, autologins into Hyprland, drives the shell with `qs ipc call` (idle, `controlCentre open`, `osd hold`), captures with grim and compares against `tests/baselines/*.png` (clock masked, 0.5% fuzz, 2000-pixel limit). ~1 min per run; cached when nothing in the system changed. Shots and diff images are in the build output.
+`tests/desktop-visual.nix` boots the real system modules in a 1920x1080 VM, autologins into Hyprland, drives the shell with `qs ipc call` (idle, `controlCentre open`, `osd hold`), captures with grim and compares against `tests/baselines/*.png` (clock masked, VM date pinned to 2026-01-15 so the control centre's calendar is stable, 0.5% fuzz, 2000-pixel limit). ~1 min per run; cached when nothing in the system changed. Shots and diff images are in the build output.
 
 **Collect garbage (old generations):**
 
