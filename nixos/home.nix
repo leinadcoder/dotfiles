@@ -1,21 +1,13 @@
 { pkgs, ... }:
 
 let
-  # waybar duplicates its bars, or leaves them at the old output position, when
-  # outputs are reconfigured, so reload it after each profile. At login kanshi
-  # applies the profile while waybar is still starting; SIGUSR2 would kill it
-  # then, so wait until it is past startup instead of skipping the reload
-  # (skipping left the bar off-screen until the next profile switch).
-  reloadWaybar = pkgs.writeShellScript "reload-waybar" ''
+  # After kanshi moves or enables an output, Hyprland 0.52 doesn't fully
+  # repaint the moved monitor: its bar stays partly black until something
+  # damages the whole screen. Force a full redraw once the profile settles.
+  # (The old waybar SIGUSR2 hook hid this by recreating the bar.)
+  redrawOutputs = pkgs.writeShellScript "redraw-outputs" ''
     sleep 1
-    for pid in $(${pkgs.procps}/bin/pgrep -f '^waybar'); do
-      for _ in $(seq 20); do
-        age=$(${pkgs.procps}/bin/ps -o etimes= -p "$pid") || continue 2
-        [ "$(( age ))" -ge 3 ] && break
-        sleep 0.5
-      done
-      kill -USR2 "$pid" 2>/dev/null || true
-    done
+    ${pkgs.hyprland}/bin/hyprctl dispatch forcerendererreload >/dev/null
   '';
 in
 {
@@ -36,7 +28,7 @@ in
   services.kanshi = {
     enable = true;
     settings = map
-      (p: p // { profile = p.profile // { exec = [ "${reloadWaybar}" ]; }; })
+      (p: p // { profile = p.profile // { exec = [ "${redrawOutputs}" ]; }; })
       (import ./display-profiles.nix);
   };
 
