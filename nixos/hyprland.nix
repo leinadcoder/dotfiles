@@ -146,6 +146,14 @@ in
         "3, horizontal, workspace"
       ];
 
+      # Blur behind the shell's popovers (OSD, control centre, notifications).
+      # ignorealpha keeps their transparent shadow margins unblurred. The bar
+      # ("quickshell-bar") is deliberately not blurred.
+      layerrule = [
+        "blur, quickshell-popover"
+        "ignorealpha 0.2, quickshell-popover"
+      ];
+
       # Initial floating rules migrated from Qtile's floating_layout rules.
       # We can expand these once we see real app classes/titles in Hyprland.
       windowrulev2 = [

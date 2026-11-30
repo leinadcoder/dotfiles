@@ -8,12 +8,12 @@
 # Windows and the bar shows the Windows-scale number. pavucontrol and other
 # apps keep showing the raw system percentage.
 #
-# Fitted from phone recordings (Windows 18% ~= Linux 35%). Raise the exponent
-# toward 1.0 to make low percentages quieter, lower it to make them louder.
+# The exponent lives in audio-curve.nix, shared with the Quickshell volume
+# service so the bar, the OSD and this script always agree.
 #
-# Usage: winvol up [step] | down [step] | get | status | watch
+# Usage: winvol up [step] | down [step] | set <0-100> | get | status | watch
 let
-  exponent = "0.62";
+  inherit (import ./audio-curve.nix) exponent;
 in
 pkgs.writeShellApplication {
   name = "winvol";
@@ -48,6 +48,14 @@ pkgs.writeShellApplication {
       (( new < 0 )) && new=0
       (( new > 100 )) && new=100
       pactl set-sink-volume @DEFAULT_SINK@ "$(to_raw "$new")"
+    }
+
+    # Set an absolute Windows-scale percentage (the shell's slider uses this).
+    set_win() {
+      local w=''${1:?usage: winvol set <0-100>}
+      [[ $w =~ ^[0-9]+$ ]] || { echo "winvol set: not a number: $w" >&2; exit 2; }
+      (( w > 100 )) && w=100
+      pactl set-sink-volume @DEFAULT_SINK@ "$(to_raw "$w")"
     }
 
     status() {
@@ -97,10 +105,11 @@ pkgs.writeShellApplication {
     case "''${1:-}" in
       up)     step 1 "''${2:-2}" ;;
       down)   step -1 "''${2:-2}" ;;
+      set)    set_win "''${2:-}" ;;
       get)    get ;;
       status) status ;;
       watch)  watch ;;
-      *) echo "usage: winvol up [step] | down [step] | get | status | watch" >&2; exit 2 ;;
+      *) echo "usage: winvol up [step] | down [step] | set <0-100> | get | status | watch" >&2; exit 2 ;;
     esac
   '';
 }

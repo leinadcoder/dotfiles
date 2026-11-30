@@ -135,6 +135,23 @@ in
     ];
   };
 
+  # Volume OSD: a pill at the bottom centre (sizes in logical px).
+  osd = {
+    width = 260;
+    height = 48;
+    bottom = 56;                         # gap to the screen's bottom edge
+    paddingX = 18;
+    gap = 14;
+    iconSize = 18;
+    trackHeight = 5;
+    labelWidth = 36;
+    # Lighter than the popover shadow, as in the mockup:
+    # CSS `0 10px 28px rgba(0,0,0,.45)`.
+    shadow = [
+      { y = 10; blur = 28; color = { hex = colors.shadow; alpha = 0.45; }; }
+    ];
+  };
+
   fonts = {
     interface = "Noto Sans";
     monospace = "JetBrainsMono Nerd Font";

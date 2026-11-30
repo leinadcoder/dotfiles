@@ -11,4 +11,7 @@ ShellRoot {
 
         Bar {}
     }
+
+    // Volume OSD; moves to the focused screen each time it shows.
+    Osd {}
 }
