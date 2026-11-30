@@ -18,6 +18,10 @@ let
   cc = theme.controlCentre;
   winvol = "${import ./volume-curve.nix { inherit pkgs; }}/bin/winvol";
   nightLight = import ./night-light.nix { inherit pkgs; };
+  tsukimi = import ./wallpaper { inherit pkgs; };
+  pr = theme.prompt;
+  login = theme.login;
+  lock = theme.lock;
 
   # theme.nix shadow layers -> a QML list for RectangularShadow:
   # [{ y: 18, blur: 44, color: "#AARRGGBB" }, ...]
@@ -127,6 +131,98 @@ let
             readonly property int trackHeight: ${toString theme.osd.trackHeight}
             readonly property int labelWidth: ${toString theme.osd.labelWidth}
             readonly property var shadow: ${shadowList theme.osd.shadow}
+        }
+
+        // Login and lock screens (shell/login/, greeter.qml, lock.qml).
+        readonly property string wallpaper: "${tsukimi.path}"
+        readonly property int wallpaperWidth: ${toString tsukimi.width}
+        readonly property int wallpaperHeight: ${toString tsukimi.height}
+        readonly property int surfaceFadeMs: ${toString theme.surfaceFadeMs}
+
+        readonly property QtObject corner: QtObject {
+            readonly property int side: ${toString theme.corner.side}
+            readonly property int bottom: ${toString theme.corner.bottom}
+            readonly property int size: ${toString theme.corner.size}
+            readonly property int gap: ${toString theme.corner.gap}
+            readonly property int keyboardIcon: ${toString theme.corner.keyboardIcon}
+            readonly property int batteryIcon: ${toString theme.corner.batteryIcon}
+            readonly property real iconStroke: ${toString theme.corner.iconStroke}
+        }
+
+        readonly property QtObject prompt: QtObject {
+            readonly property int size: ${toString pr.size}
+            readonly property int height: ${toString pr.height}
+            readonly property string glyph: "${pr.glyph}"
+            readonly property int glyphGap: ${toString pr.glyphGap}
+            readonly property int prefixGap: ${toString pr.prefixGap}
+            readonly property string dot: "${pr.dot}"
+            readonly property int dotSpacing: ${toString pr.dotSpacing}
+            readonly property int cursorWidth: ${toString pr.cursor.width}
+            readonly property int cursorHeight: ${toString pr.cursor.height}
+            readonly property int cursorRadius: ${toString pr.cursor.radius}
+            readonly property int cursorGap: ${toString pr.cursor.gap}
+            readonly property int cursorGapEmpty: ${toString pr.cursor.gapEmpty}
+            readonly property int blinkMs: ${toString pr.blinkMs}
+            readonly property int solidAfterKeyMs: ${toString pr.solidAfterKeyMs}
+            readonly property int checkingHintDelayMs: ${toString pr.checkingHintDelayMs}
+            readonly property int pulseMs: ${toString pr.pulse.ms}
+            readonly property real pulseMin: ${toString pr.pulse.min}
+            readonly property int shakeMs: ${toString pr.shake.ms}
+            readonly property var shakeKeyframes: ${builtins.toJSON pr.shake.keyframes}
+            readonly property int wrongMs: ${toString pr.wrongMs}
+            readonly property int hintSize: ${toString pr.hint.size}
+            readonly property int hintHeight: ${toString pr.hint.height}
+            readonly property int hintGap: ${toString pr.hint.gap}
+            readonly property int widthLogin: ${toString pr.width.login}
+            readonly property int widthLock: ${toString pr.width.lock}
+            readonly property int gapAboveLogin: ${toString pr.gapAbove.login}
+            readonly property int gapAboveLock: ${toString pr.gapAbove.lock}
+        }
+
+        readonly property QtObject login: QtObject {
+            readonly property color dim: "${qml login.dim}"
+            readonly property real top: ${toString login.top}
+            readonly property int avatarSize: ${toString login.avatar.size}
+            readonly property int avatarRing: ${toString login.avatar.ring}
+            readonly property color avatarRingColor: "${qml login.avatar.ringColor}"
+            readonly property int avatarShadowY: ${toString login.avatar.shadow.y}
+            readonly property int avatarShadowBlur: ${toString login.avatar.shadow.blur}
+            readonly property color avatarShadow: "${qml login.avatar.shadow.color}"
+            readonly property int nameSize: ${toString login.name.size}
+            readonly property int nameWeight: ${toString login.name.weight}
+            readonly property int nameGap: ${toString login.name.gap}
+            readonly property int clockSize: ${toString login.clock.size}
+            readonly property int clockTop: ${toString login.clock.top}
+            readonly property real clockLetterSpacing: ${toString login.clock.letterSpacing}
+            readonly property string clockFormat: "${login.clock.format}"
+            readonly property int powerSize: ${toString login.power.size}
+            readonly property int powerRadius: ${toString login.power.radius}
+            readonly property int powerGap: ${toString login.power.gap}
+            readonly property int powerRight: ${toString login.power.right}
+            readonly property int powerBottom: ${toString login.power.bottom}
+            readonly property int powerIconSize: ${toString login.power.iconSize}
+            readonly property color powerFill: "${qml login.power.fill}"
+            readonly property int powerBorderWidth: ${toString login.power.borderWidth}
+            readonly property color powerBorder: "${qml login.power.border}"
+            readonly property int noteSize: ${toString login.power.note.size}
+            readonly property int noteHeight: ${toString login.power.note.height}
+            readonly property int noteGap: ${toString login.power.note.gap}
+            readonly property int disarmMs: ${toString login.power.disarmMs}
+        }
+
+        readonly property QtObject lock: QtObject {
+            readonly property color dim: "${qml lock.dim}"
+            readonly property real top: ${toString lock.top}
+            readonly property int clockSize: ${toString lock.clock.size}
+            readonly property int clockWeight: ${toString lock.clock.weight}
+            readonly property real clockLetterSpacing: ${toString lock.clock.letterSpacing}
+            readonly property string clockFormat: "${lock.clock.format}"
+            readonly property int clockShadowY: ${toString lock.clock.shadow.y}
+            readonly property int clockShadowBlur: ${toString lock.clock.shadow.blur}
+            readonly property color clockShadow: "${qml lock.clock.shadow.color}"
+            readonly property int dateSize: ${toString lock.date.size}
+            readonly property int dateGap: ${toString lock.date.gap}
+            readonly property string dateFormat: "${lock.date.format}"
         }
     }
   '';

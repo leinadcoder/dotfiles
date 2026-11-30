@@ -35,6 +35,7 @@ let
     urgent = "#ff9b8f";
     urgentSoft = "#3a2226";              # tinted background for urgent buttons
     shadow = "#000000";
+    deep = "#070b10";                    # darkest navy: the wallpaper's ridges and water, the login dim
   };
 
   metrics = {
@@ -97,10 +98,105 @@ in
   # Translucent panels outside the shell: rofi's window, the greeter frame.
   surfaceTranslucent = { hex = colors.surface; alpha = 0.91; };
 
-  # Lock screen (modules/hyprlock.nix).
+  # Lock screen. inputFill/textShadow: hyprlock (modules/hyprlock.nix, the
+  # fallback); the rest: the Quickshell lock (shell/lock.qml). Sizes in
+  # logical px, letter spacing in em.
   lock = {
     inputFill = { hex = colors.surface; alpha = 0.90; };
     textShadow = { hex = colors.shadow; alpha = 0.60; };
+
+    dim = { hex = colors.shadow; alpha = 0.34; };   # over the wallpaper
+    top = 0.26;                          # clock top, fraction of the screen height
+    clock = {
+      size = 104;
+      weight = 300;                      # Light
+      letterSpacing = -0.02;
+      format = "HH:mm";
+      shadow = { y = 4; blur = 18; color = { hex = colors.shadow; alpha = 0.45; }; };
+    };
+    date = {
+      size = 17;
+      gap = 14;                          # under the clock
+      format = "dddd, d MMMM yyyy";
+    };
+  };
+
+  # Login screen (shell/greeter.qml). Sizes in logical px, times in ms.
+  login = {
+    dim = { hex = colors.deep; alpha = 0.22; };     # over the wallpaper
+    top = 0.32;                          # avatar top, fraction of the screen height
+    avatar = {
+      size = 112;
+      ring = 2;
+      ringColor = { hex = colors.accentActive; alpha = 0.35; };
+      shadow = { y = 14; blur = 36; color = { hex = colors.shadow; alpha = 0.50; }; };
+    };
+    name = {
+      size = 24;
+      weight = 600;
+      gap = 18;                          # under the avatar
+    };
+    clock = {
+      size = 14;
+      top = 28;
+      letterSpacing = 0.02;
+      format = "ddd d MMM  HH:mm";
+    };
+    # Restart and shut down, bottom right; the first click arms (urgentSoft
+    # fill, urgent edge and icon, as the control centre's PowerRow).
+    power = {
+      size = 44;
+      radius = 22;
+      gap = 10;                          # between the buttons
+      right = 32;
+      bottom = 24;
+      iconSize = 18;
+      fill = { hex = colors.surface; alpha = 0.55; };
+      borderWidth = 1;
+      border = { hex = colors.border; alpha = 0.70; };
+      note = { size = 12; height = 16; gap = 8; };  # "Click … again to confirm", above
+      disarmMs = 3000;
+    };
+  };
+
+  # The shell prompt `❯ ••••█` shared by the login and lock screens
+  # (shell/login/Prompt.qml). Sizes in logical px, times in ms.
+  prompt = {
+    size = 18;                           # fonts.monospace
+    height = 34;                         # the line's row
+    glyph = "❯";                         # accentActive
+    glyphGap = 12;                       # glyph -> first dot
+    prefixGap = 10;                      # "leinad@coder" -> glyph (lock)
+    dot = "•";
+    dotSpacing = 4;
+    cursor = {
+      width = 10;
+      height = 22;
+      radius = 1;
+      gap = 6;                           # after the last dot
+      gapEmpty = 10;                     # after the glyph, nothing typed
+    };
+    blinkMs = 530;                       # on, then off
+    solidAfterKeyMs = 500;               # solid while typing, blinks again after
+    checkingHintDelayMs = 300;           # "Checking…" only if PAM is slower
+    pulse = { ms = 900; min = 0.35; };   # cursor while checking
+    shake = { ms = 360; keyframes = [ 0 (-10) 9 (-6) 3 0 ]; };
+    wrongMs = 2000;                      # urgent cursor and hint, or until a key
+    hint = { size = 12; height = 18; gap = 12; };
+    width = { login = 280; lock = 380; };   # fixed: the line never re-centres
+    gapAbove = { login = 26; lock = 64; };  # under the name / the date
+  };
+
+  # Both screens.
+  surfaceFadeMs = 200;                   # content in/out on lock, unlock, login
+  corner = {                             # keyboard layout (left), battery (right, lock)
+    side = 32;
+    bottom = 30;
+    size = 12;                           # foregroundMuted
+    gap = 8;                             # icon -> text
+    keyboardIcon = 16;
+    batteryIcon = 18;
+    iconStroke = 1.6;
   };
 
   # Quickshell desktop shell (shell/, quickshell.nix writes these into
@@ -209,7 +305,7 @@ in
   # moon height (fraction of the screen from the top) and moon alpha.
   # All blues; the only warm hint is the band at dawn and dusk.
   wallpaper = {
-    deep = "#070b10";                    # ridges, deep water, shoreline
+    deep = colors.deep;                  # ridges, deep water, shoreline
     moon = "#c9d4e0";                    # moon disc and stars
     moonShade = "#9fb3c8";               # mixed 40% into the disc
     halo = "#3d6a96";                    # glow around the moon
