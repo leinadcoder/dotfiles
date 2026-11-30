@@ -52,16 +52,27 @@ Singleton {
     function stepBy(screen, delta) {
         const e = entry(screen);
         if (e) set(screen, e.percent + delta);
+        else retryDetect();
         stepped(screen);
     }
 
-    // Re-read current values (cheap); detect monitors again when screens change.
+    // Re-read current values (cheap). If a screen has no control yet (e.g.
+    // DDC/CI was just enabled in the monitor's menu), detect again.
     function refresh() {
         if (!backlightQuery.running) backlightQuery.running = true;
         ddcReader.readAll();
+        if (Quickshell.screens.some(s => !available(s))) retryDetect();
+    }
+
+    // `ddcutil detect` takes ~1.3 s; don't run it more than every 10 s.
+    property double lastDetect: 0
+    function retryDetect() {
+        if (Date.now() - lastDetect < 10000) return;
+        detect();
     }
 
     function detect() {
+        lastDetect = Date.now();
         if (!backlightQuery.running) backlightQuery.running = true;
         if (!ddcDetect.running) ddcDetect.running = true;
     }
