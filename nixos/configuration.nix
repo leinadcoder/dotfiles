@@ -97,6 +97,10 @@
   networking.networkmanager.enable = true;
 
   # Bluetooth support.
+  # /dev/i2c-* for DDC/CI, so the shell can set external monitors' brightness
+  # with ddcutil. Access goes to the user logged in at the seat (uaccess).
+  hardware.i2c.enable = true;
+
   hardware.bluetooth = {
     enable = true;
     powerOnBoot = true;

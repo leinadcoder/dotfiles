@@ -17,6 +17,7 @@ let
   qml = theme.fmt.qml;
   cc = theme.controlCentre;
   winvol = "${import ./volume-curve.nix { inherit pkgs; }}/bin/winvol";
+  nightLight = import ./night-light.nix { inherit pkgs; };
 
   # theme.nix shadow layers -> a QML list for RectangularShadow:
   # [{ y: 18, blur: 44, color: "#AARRGGBB" }, ...]
@@ -150,6 +151,10 @@ let
         readonly property string nmConnectionEditor: "${pkgs.networkmanagerapplet}/bin/nm-connection-editor"
         readonly property string bluemanManager: "${pkgs.blueman}/bin/blueman-manager"
         readonly property string brightnessctl: "${pkgs.brightnessctl}/bin/brightnessctl"
+        readonly property string ddcutil: "${pkgs.ddcutil}/bin/ddcutil"
+        readonly property string nightLightOn: "${nightLight.on}"
+        readonly property string nightLightOff: "${nightLight.off}"
+        readonly property int nightLightNeutral: ${toString nightLight.neutral}
         readonly property string hyprctl: "${pkgs.hyprland}/bin/hyprctl"
         readonly property string hyprlock: "${pkgs.hyprlock}/bin/hyprlock"
         readonly property string systemctl: "${pkgs.systemd}/bin/systemctl"

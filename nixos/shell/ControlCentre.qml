@@ -62,13 +62,17 @@ PanelWindow {
     visible: shown
     onShownChanged: Panels.controlCentreOpen = shown
 
+    // Full screen height, so the surface never has to resize when the content
+    // grows after it is shown (a resize could leave the panel clipped).
+    // Only the panel takes input (mask) or gets blurred (it is the only
+    // opaque part).
     anchors {
         top: true
         right: true
+        bottom: true
     }
     exclusionMode: ExclusionMode.Ignore
     implicitWidth: shadowPad + Theme.cc.width + Theme.cc.right
-    implicitHeight: Theme.bar.height + Theme.cc.top + panel.height + shadowPad
     color: "transparent"
     mask: Region { item: panel }
 
@@ -214,13 +218,14 @@ PanelWindow {
                         onIconClicked: Volume.toggleMute()
                     }
 
+                    // Brightness of the screen the control centre is on.
                     CcSlider {
                         width: parent.width
-                        visible: Brightness.available
+                        visible: Brightness.available(root.screen)
                         label: "Brightness"
                         iconPath: Icons.sun
-                        value: Brightness.percent
-                        onMoved: v => Brightness.set(v)
+                        value: Brightness.percent(root.screen)
+                        onMoved: v => Brightness.set(root.screen, v)
                     }
                 }
 

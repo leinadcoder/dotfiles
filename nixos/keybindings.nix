@@ -3,8 +3,11 @@
 let
   winvol = "${import ./volume-curve.nix { inherit pkgs; }}/bin/winvol";
 
-  # Quickshell control centre (shell/ControlCentre.qml) over IPC.
-  controlCentre = "${pkgs.quickshell}/bin/qs ipc call controlCentre";
+  # Quickshell shell over IPC (shell/ControlCentre.qml, services/Brightness.qml).
+  qsCall = "${pkgs.quickshell}/bin/qs ipc call";
+  controlCentre = "${qsCall} controlCentre";
+
+  nightLight = import ./night-light.nix { inherit pkgs; };
 
   # Switch between kanshi display profiles (defined in display-profiles.nix).
   # Usage: display-profile only|extended
@@ -80,11 +83,10 @@ in
       "SUPER, Print, exec, mkdir -p $screenshotsPath && grim $screenshotsPath/screenshot-$(date +%Y-%m-%d-%H-%M-%S).png"
 
       # ---------- Screen temperature ----------
-      # Qtile used: redshift -O 3500 / redshift -x.
-      # In Hyprland we will use hyprsunset. These binds require the
-      # hyprsunset service/process to be started from autostart.nix later.
-      "$mod, R, exec, hyprctl hyprsunset temperature 3500"
-      "$mod SHIFT, R, exec, hyprctl hyprsunset identity"
+      # hyprsunset (started in autostart.nix); same commands as the control
+      # centre's Night light tile (night-light.nix).
+      "$mod, R, exec, ${nightLight.on}"
+      "$mod SHIFT, R, exec, ${nightLight.off}"
 
       # ---------- Displays (kanshi profiles) ----------
       "$mod, F1, exec, ${displayProfile} only"      # external only, laptop off
@@ -112,8 +114,10 @@ in
       # Windows-like volume curve (see volume-curve.nix).
       ", XF86AudioLowerVolume, exec, ${winvol} down 2"
       ", XF86AudioRaiseVolume, exec, ${winvol} up 2"
-      ", XF86MonBrightnessUp, exec, brightnessctl set +10%"
-      ", XF86MonBrightnessDown, exec, brightnessctl set 10%-"
+      # Brightness of the focused screen (laptop backlight or an external
+      # monitor over DDC/CI), with the OSD; see shell/services/Brightness.qml.
+      ", XF86MonBrightnessUp, exec, ${qsCall} brightness up"
+      ", XF86MonBrightnessDown, exec, ${qsCall} brightness down"
     ];
 
     bindl = [

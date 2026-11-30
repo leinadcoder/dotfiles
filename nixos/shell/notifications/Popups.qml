@@ -18,13 +18,15 @@ PanelWindow {
     visible: hasPopups && !Panels.controlCentreOpen
     onHasPopupsChanged: if (hasPopups) screen = Panels.focusedScreen()
 
+    // Full screen height, so new cards never need the surface to resize
+    // (see ControlCentre.qml); only the cards take input.
     anchors {
         top: true
         right: true
+        bottom: true
     }
     exclusionMode: ExclusionMode.Ignore
     implicitWidth: shadowPad + Theme.notification.width + Theme.cc.right
-    implicitHeight: Theme.bar.height + Theme.cc.top + Math.max(stack.implicitHeight, 1) + shadowPad
     color: "transparent"
     mask: Region { item: stack }
 

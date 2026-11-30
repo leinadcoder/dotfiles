@@ -1,5 +1,6 @@
-// Night light through hyprsunset (the same commands as Super+R / Super+Shift+R).
-// hyprsunset reports 6000 K when no filter is applied.
+// Night light through hyprsunset, with the same scripts as Super+R /
+// Super+Shift+R (night-light.nix). While off, hyprsunset reports its
+// neutral temperature, so `on` is simply "warmer than neutral".
 pragma Singleton
 
 import QtQuick
@@ -10,21 +11,13 @@ import qs
 Singleton {
     id: root
 
-    readonly property int warm: 3500
-    readonly property int neutral: 6000
-    property int temperature: neutral
-    readonly property bool on: temperature < neutral
+    property int temperature: Commands.nightLightNeutral
+    readonly property bool on: temperature < Commands.nightLightNeutral
 
     function refresh() { if (!query.running) query.running = true; }
 
     function toggle() {
-        if (on) {
-            Quickshell.execDetached([Commands.hyprctl, "hyprsunset", "identity"]);
-            temperature = neutral;
-        } else {
-            Quickshell.execDetached([Commands.hyprctl, "hyprsunset", "temperature", String(warm)]);
-            temperature = warm;
-        }
+        Quickshell.execDetached([on ? Commands.nightLightOff : Commands.nightLightOn]);
         recheck.restart();
     }
 
@@ -39,7 +32,7 @@ Singleton {
         }
     }
 
-    Timer { id: recheck; interval: 500; onTriggered: root.refresh() }
+    Timer { id: recheck; interval: 400; onTriggered: root.refresh() }
 
     Component.onCompleted: refresh()
 }
