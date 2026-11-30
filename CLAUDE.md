@@ -36,15 +36,20 @@ sudo nixos-rebuild switch --flake .#coder
 nix flake show ~/apps/dotfiles/nixos
 ```
 
-**Screenshot test of the desktop (bar, control centre, OSD):**
+**Screenshot tests (desktop, login screen, wallpaper):**
 
 ```bash
 cd ~/apps/dotfiles/nixos
-nix build -L .#checks.x86_64-linux.desktop-visual   # or: nix flake check
-./tests/update-baselines.sh                          # after an intentional visual change
+nix flake check                                      # all three, or one:
+nix build -L .#checks.x86_64-linux.desktop-visual    # also greeter-visual, tsukimi
+./tests/update-baselines.sh [package…]               # after an intentional visual change
 ```
 
-`tests/desktop-visual.nix` boots the real system modules in a 1920x1080 VM, autologins into Hyprland, drives the shell with `qs ipc call` (idle, `controlCentre open`, `osd hold`), captures with grim and compares against `tests/baselines/*.png` (clock masked, VM date pinned to 2026-01-15 so the control centre's calendar is stable, 0.5% fuzz, 2000-pixel limit). ~1 min per run; cached when nothing in the system changed. Shots and diff images are in the build output.
+- `tests/desktop-visual.nix` boots the real system modules in a 1920x1080 VM, autologins into Hyprland, drives the shell with `qs ipc call` (idle, `controlCentre open`, `osd hold`), then locks with `loginctl lock-session` (lock screen), captures with grim and compares against `tests/baselines/*.png`.
+- `tests/greeter-visual.nix` boots without autologin and shoots the Quickshell login screen as the `greeter` user: `greeter-waiting`, and `greeter-wrong` after a wrong password.
+- `tests/tsukimi.nix` (no VM) renders the wallpaper at 23:00, 06:30, 13:00 and 19:00 (960x540) against `tsukimi-{night,dawn,day,dusk}.png`.
+- `tests/common.nix` holds what they share: the VM date pinned to 2026-01-15 10:00 UTC (calendar and wallpaper stable, Tsukimi timer off), and the compare (per-state masks for clocks, the blinking cursor and the battery, 0.5% fuzz, 2000-pixel limit).
+- `update-baselines.sh` records `desktop-visual-screenshots`, `greeter-visual-screenshots` and `tsukimi-renders` (or only the packages named). VM tests take ~1 min each and are cached when nothing changed; shots and diff images are in the build output. If VMs suddenly crawl, check the CPU clock (`grep MHz /proc/cpuinfo`): a bad charger once pinned it at 400 MHz and Hyprland aborted at startup in the VM.
 
 **Collect garbage (old generations):**
 

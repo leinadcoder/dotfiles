@@ -6,27 +6,33 @@
 #   idle            bar only
 #   control-centre  `qs ipc call controlCentre open`
 #   osd             `qs ipc call osd hold`
+#   lock            `loginctl lock-session` (hypridle -> shell/lock.qml)
 #
-# record = false compares each shot against baselines/<state>.png with
-# ImageMagick (`compare -metric AE`), masking the clock; the build fails if
-# more than `maxDiffPixels` differ. record = true only captures; see
-# update-baselines.sh. Shots, masked copies and diff images land in $out.
+# record = false compares each shot against baselines/<state>.png
+# (common.nix: ImageMagick `compare -metric AE`, masking what changes between
+# runs); the build fails if more than maxDiffPixels differ. record = true
+# only captures; see update-baselines.sh. Shots, masked copies and diff
+# images land in $out.
 { pkgs, systemModules, specialArgs, username, record }:
 
 let
-  baselines = ./baselines;
-  hasBaselines = builtins.pathExists baselines;
-  magick = "${pkgs.imagemagick}/bin/magick";
+  common = import ./common.nix { inherit pkgs; };
 
-  states = [ "idle" "control-centre" "osd" ];
+  states = [ "idle" "control-centre" "osd" "lock" ];
 
-  # The clock (right end of the bar) changes between runs.
-  masks = [ "rectangle 1680,0 1919,37" ];
-  # Rendering in the VM is deterministic (0 pixels differ between runs). The
-  # theme is dark, so subtle changes move pixels by only ~2/255: keep the
-  # per-pixel tolerance at ~1.3/255, enough for a rounding step on another CPU.
-  fuzz = "0.5%";
-  maxDiffPixels = 2000;   # ~0.1% of 1920x1080
+  # Things that change between runs: the bar's clock; on the lock screen the
+  # big clock, the blinking prompt cursor and the battery corner.
+  barClock = "rectangle 1680,0 1919,37";
+  masks = {
+    idle = [ barClock ];
+    control-centre = [ barClock ];
+    osd = [ barClock ];
+    lock = [
+      "rectangle 660,270 1260,395"
+      "rectangle 915,480 965,530"
+      "rectangle 1680,1030 1919,1079"
+    ];
+  };
 in
 pkgs.testers.runNixOSTest {
   name = if record then "desktop-visual-screenshots" else "desktop-visual";
@@ -35,27 +41,8 @@ pkgs.testers.runNixOSTest {
   # The system modules set nixpkgs.overlays, so nodes build their own pkgs.
   node.pkgsReadOnly = false;
 
-  nodes.coder = { config, pkgs, ... }: {
-    imports = systemModules;
-
-    virtualisation = {
-      memorySize = 4096;
-      cores = 4;
-      qemu.options = [
-        "-vga none"
-        "-device virtio-gpu-pci,xres=1920,yres=1080"
-        # Fixed date, so the control centre's calendar shows the same month
-        # and "today" on every run (the clock itself is masked).
-        "-rtc base=2026-01-15T10:00:00,clock=vm"
-      ];
-    };
-    services.timesyncd.enable = false;
-
-    # The Tsukimi wallpaper follows the clock: draw it once for a fixed time
-    # (the VM's 10:00 UTC is 05:00 in America/Cancun) and keep the timer from
-    # redrawing it mid-test.
-    systemd.services.tsukimi.scriptArgs = "2026-01-15 05:00";
-    systemd.timers.tsukimi.enable = false;
+  nodes.coder = { config, ... }: {
+    imports = systemModules ++ [ common.vmModule ];
 
     # Autologin straight into the user's session instead of the greeter,
     # once Home Manager has written the user's config.
@@ -67,14 +54,10 @@ pkgs.testers.runNixOSTest {
       wants = [ "home-manager-${username}.service" ];
       after = [ "home-manager-${username}.service" ];
     };
-
-    environment.systemPackages = [ pkgs.grim ];
   };
 
   testScript = ''
-    import os
-    import subprocess
-    import time
+    ${common.comparePython}
 
     states = ${builtins.toJSON states}
     record = ${if record then "True" else "False"}
@@ -138,44 +121,26 @@ pkgs.testers.runNixOSTest {
         wait_for_popover()
         shot("osd")
         coder.succeed(qs + "osd hide")
+        time.sleep(1)
+
+        # Lock as hypridle would (logind Lock -> lock_cmd -> lock-screen),
+        # then wait for the wallpaper and the 200 ms fade-in.
+        session = coder.succeed(
+            "loginctl list-sessions --no-legend | awk '$3 == \"${username}\" && $4 == \"seat0\" { print $1; exit }'"
+        ).strip()
+        coder.succeed(as_user + f"loginctl lock-session {session}")
+        coder.wait_until_succeeds("pgrep -f 'quickshell.*lock\\.qml'", timeout=30)
+        wait_for_wallpaper(coder, as_user)
+        shot("lock")
 
     coder.copy_from_vm("/tmp/shots", "")
 
     if not record:
-        out = os.environ["out"]
-        baselines = "${if hasBaselines then "${baselines}" else ""}"
-        failures = []
-
-        for name in states:
-            shot_png = f"{out}/shots/{name}.png"
-            base_png = f"{baselines}/{name}.png"
-            if not baselines or not os.path.exists(base_png):
-                failures.append(f"{name}: no baseline (run tests/update-baselines.sh)")
-                continue
-
-            masked = []
-            for src, tag in ((shot_png, "shot"), (base_png, "baseline")):
-                dst = f"{out}/{name}-{tag}-masked.png"
-                draw = []
-                for m in ${builtins.toJSON masks}:
-                    draw += ["-draw", m]
-                subprocess.run(["${magick}", src, "-fill", "black", *draw, dst], check=True)
-                masked.append(dst)
-
-            result = subprocess.run(
-                ["${magick}", "compare", "-metric", "AE", "-fuzz", "${fuzz}",
-                 masked[0], masked[1], f"{out}/{name}-diff.png"],
-                capture_output=True, text=True,
-            )
-            if result.returncode > 1:
-                failures.append(f"{name}: compare failed: {result.stderr.strip()}")
-                continue
-            pixels = float(result.stderr.split()[0])
-            print(f"{name}: {pixels:.0f} pixels differ (limit ${toString maxDiffPixels})")
-            if pixels > ${toString maxDiffPixels}:
-                failures.append(f"{name}: {pixels:.0f} pixels differ (see {name}-diff.png)")
-
-        if failures:
-            raise Exception("Desktop looks different from the baselines:\n" + "\n".join(failures))
+        compare_shots(
+            os.environ["out"] + "/shots",
+            os.environ["out"],
+            ${builtins.toJSON states},
+            ${builtins.toJSON masks},
+        )
   '';
 }

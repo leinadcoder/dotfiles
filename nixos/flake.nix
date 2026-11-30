@@ -56,6 +56,14 @@
       desktopVisual = record: import ./tests/desktop-visual.nix {
         inherit pkgs systemModules specialArgs username record;
       };
+
+      # Boots to the Quickshell login screen and screenshots it.
+      greeterVisual = record: import ./tests/greeter-visual.nix {
+        inherit pkgs systemModules specialArgs record;
+      };
+
+      # Renders the Tsukimi wallpaper at four times of day (no VM).
+      tsukimi = record: import ./tests/tsukimi.nix { inherit pkgs record; };
     in
     {
       nixosConfigurations.${hostname} = nixpkgs.lib.nixosSystem {
@@ -63,9 +71,17 @@
         modules = systemModules;
       };
 
-      checks.${system}.desktop-visual = desktopVisual false;
+      checks.${system} = {
+        desktop-visual = desktopVisual false;
+        greeter-visual = greeterVisual false;
+        tsukimi = tsukimi false;
+      };
 
-      # New baselines: tests/update-baselines.sh builds this and copies the shots.
-      packages.${system}.desktop-visual-screenshots = desktopVisual true;
+      # New baselines: tests/update-baselines.sh builds these and copies the shots.
+      packages.${system} = {
+        desktop-visual-screenshots = desktopVisual true;
+        greeter-visual-screenshots = greeterVisual true;
+        tsukimi-renders = tsukimi true;
+      };
     };
 }
