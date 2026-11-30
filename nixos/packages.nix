@@ -11,7 +11,6 @@
 
     # Launcher / bar / desktop services
     rofi
-    waybar
     swaynotificationcenter
     hyprpaper
     hyprsunset

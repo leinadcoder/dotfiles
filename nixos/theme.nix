@@ -35,6 +35,13 @@ let
     shadow = "#000000";
   };
 
+  metrics = {
+    radius = 9;
+    radiusSmall = 7;
+    borderWidth = 1;
+    barHeight = 38;
+  };
+
   # --- colour helpers (builtins only; theme.nix takes no arguments) -------
   hexDigits = [ "0" "1" "2" "3" "4" "5" "6" "7" "8" "9" "a" "b" "c" "d" "e" "f" ];
   digitValue = {
@@ -65,7 +72,7 @@ let
   };
 in
 {
-  inherit colors fmt;
+  inherit colors fmt metrics;
 
   # Window focus, "Depth + dim": the focused window reads by its shadow,
   # not its border. Consumed by hyprland.nix.
@@ -82,22 +89,60 @@ in
     };
   };
 
+  # Quickshell desktop shell (shell/, quickshell.nix writes these into
+  # Theme.qml). Sizes are logical px.
+  bar = {
+    height = metrics.barHeight;          # also the exclusive zone
+    fill = { hex = colors.background; alpha = 0.45; };
+    # Downward-only shadow: a strip under the bar fading black 35% -> 0,
+    # about CSS `0 8px 16px -8px rgba(0,0,0,.6)`. It reserves no space.
+    shadow = {
+      size = 12;
+      color = { hex = colors.shadow; alpha = 0.35; };
+    };
+    paddingX = 14;
+    gap = 18;                            # between right-side modules
+    titleGap = 8;                        # workspaces -> window title
+    workspace = {
+      gap = 12;
+      activeSize = 9;                    # dot
+      size = 7;                          # square
+      emptyOpacity = 0.75;
+    };
+    # Highlight behind the module whose panel is open.
+    pill = {
+      height = 26;
+      paddingX = 10;
+      radius = metrics.radiusSmall;      # 7
+    };
+  };
+
+  accent = {
+    activePill = { hex = colors.accentActive; alpha = 0.22; };
+  };
+
+  popover = {
+    fill = { hex = colors.surface; alpha = 0.80; };
+    radius = {
+      controlCentre = 16;
+      notification = 14;
+      osd = 24;
+    };
+    # Two layers: CSS `0 18px 44px rgba(0,0,0,.5), 0 2px 6px rgba(0,0,0,.3)`.
+    shadow = [
+      { y = 18; blur = 44; color = { hex = colors.shadow; alpha = 0.50; }; }
+      { y = 2; blur = 6; color = { hex = colors.shadow; alpha = 0.30; }; }
+    ];
+  };
+
   fonts = {
     interface = "Noto Sans";
     monospace = "JetBrainsMono Nerd Font";
-    waybar = "Noto Sans, JetBrainsMono Nerd Font";
     size = {
       small = 10;
       normal = 11;
       bar = 13;
     };
-  };
-
-  metrics = {
-    radius = 9;
-    radiusSmall = 7;
-    borderWidth = 1;
-    barHeight = 38;
   };
 
   icons = {

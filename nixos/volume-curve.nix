@@ -5,7 +5,7 @@
 # PipeWire/PulseAudio percentages are cubic (vol^3), which is far quieter at
 # the low end than Windows' slider. This maps a "Windows percent" W to the
 # system volume L as  L = (W/100)^exponent, so stepping W by 2% feels like
-# Windows and waybar shows the Windows-scale number. pavucontrol and other
+# Windows and the bar shows the Windows-scale number. pavucontrol and other
 # apps keep showing the raw system percentage.
 #
 # Fitted from phone recordings (Windows 18% ~= Linux 35%). Raise the exponent
@@ -79,9 +79,9 @@ pkgs.writeShellApplication {
         '{text: $text, class: $class, percentage: $p, tooltip: $tip}'
     }
 
-    # Print status now and on every sink/default-device change (for waybar).
+    # Print status now and on every sink/default-device change (for the bar).
     # Failures are swallowed so the loop survives the audio server not being
-    # up yet at login (or restarting); waybar never restarts a dead exec.
+    # up yet at login (or restarting).
     watch() {
       while true; do
         status || true

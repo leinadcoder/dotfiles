@@ -56,13 +56,13 @@ The flake (`flake.nix`) is pinned to `nixos-25.11` / `home-manager release-25.11
 
 **Shared data**:
 - `display-profiles.nix` — kanshi profiles (pure list), used by `home.nix` and `modules/greeter.nix`; edit monitor layouts here
-- `volume-curve.nix` — `winvol` script (function `{ pkgs }:`, imported by `waybar.nix`, `keybindings.nix`, `packages.nix`): volume keys/scroll and the waybar `custom/volume` module on a Windows-like curve `system = (win/100)^exponent`; tune `exponent` there
+- `volume-curve.nix` — `winvol` script (function `{ pkgs }:`, imported by `quickshell.nix`, `keybindings.nix`, `packages.nix`): volume keys, bar scroll and the bar's volume % on a Windows-like curve `system = (win/100)^exponent`; tune `exponent` there
 
 **Home Manager layer** (`home.nix` imports everything else):
 - `packages.nix` — user packages
 - `hyprland.nix` — Hyprland compositor config
 - `keybindings.nix` — Hyprland key bindings
-- `waybar.nix` — top bar
+- `quickshell.nix` — Quickshell desktop shell (top bar). Builds `shell/` plus generated `Theme.qml` (from `theme.nix`) and `Commands.qml` (store paths) into one store dir linked as `~/.config/quickshell`; started by `qs` in `autostart.nix`
 - `rofi.nix` — app launcher
 - `ghostty.nix` — terminal emulator
 - `zsh.nix` — shell

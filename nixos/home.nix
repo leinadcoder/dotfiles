@@ -22,7 +22,7 @@ in
   imports = [
     ./packages.nix
     ./hyprland.nix
-    ./waybar.nix
+    ./quickshell.nix
     ./zsh.nix
     ./rofi.nix
     ./ghostty.nix
