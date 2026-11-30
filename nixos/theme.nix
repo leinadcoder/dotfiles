@@ -130,6 +130,8 @@ in
       ring = 2;
       ringColor = { hex = colors.accentActive; alpha = 0.35; };
       shadow = { y = 14; blur = 36; color = { hex = colors.shadow; alpha = 0.50; }; };
+      fill = colors.accentSoft;          # behind the picture, or the initial
+      initial = { size = 44; weight = 500; };  # a user without a picture
     };
     name = {
       size = 24;
@@ -156,6 +158,23 @@ in
       border = { hex = colors.border; alpha = 0.70; };
       note = { size = 12; height = 16; gap = 8; };  # "Click … again to confirm", above
       disarmMs = 3000;
+    };
+    # Two or more users (board D): ← [side] [selected] [side] →, pips under
+    # the prompt. Arrows look like the power buttons.
+    carousel = {
+      arrowGap = 28;                     # arrow <-> avatar strip
+      stripWidth = 360;
+      stripHeight = 120;
+      gap = 40;                          # between avatars
+      side = {
+        size = 68;
+        opacity = 0.45;
+        fill = colors.surface;
+        initialSize = 26;
+        shadow = { y = 8; blur = 20; color = { hex = colors.shadow; alpha = 0.40; }; };
+      };
+      switchMs = 250;
+      pip = { size = 6; gap = 8; top = 34; };  # top: under the prompt line
     };
   };
 
@@ -223,6 +242,8 @@ in
     iconGap = 6;                         # icon -> text
     battery = { width = 22; height = 11; radius = 3; border = 1.5; };
     badge = 6;                           # unread dot on the bell
+    # On startup (and after a remap) the bar fades in, dropping into place.
+    enter = { ms = 400; drop = 8; };
     # Highlight behind the module whose panel is open.
     pill = {
       height = 26;

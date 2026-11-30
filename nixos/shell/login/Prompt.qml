@@ -11,7 +11,8 @@
 //
 // States: waiting, typing, checking, wrong, success (`phase`), plus the
 // Caps Lock flag. Enter submits (not when empty), Backspace deletes one,
-// Esc and Ctrl+U clear; read-only while checking. A wrong password shakes the
+// Esc and Ctrl+U clear; ← / → switch users when switchesUsers is set (the
+// login carousel); read-only while checking. A wrong password shakes the
 // line once, clears it at once and stays urgent for wrongMs or until a key.
 import QtQuick
 import qs
@@ -23,12 +24,14 @@ FocusScope {
     property string prefix: ""                 // "leinad@coder" on the lock screen
     property int lineWidth: Theme.prompt.widthLogin
     property string successText: ""            // "Starting Hyprland…" / "Unlocked"
+    property bool switchesUsers: false         // ← / → emit switchUser (login carousel)
 
     // input | checking | wrong | success
     property string mode: "input"
     readonly property string phase: mode === "input" ? (input.length > 0 ? "typing" : "waiting") : mode
 
     signal submitted(string password)
+    signal switchUser(int step)                // -1 previous, +1 next
 
     function focusInput() {
         input.forceActiveFocus();
@@ -243,6 +246,10 @@ FocusScope {
                 }
                 if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                     root.submit();
+                    event.accepted = true;
+                } else if (root.switchesUsers && (event.key === Qt.Key_Left || event.key === Qt.Key_Right)) {
+                    if (!readOnly)
+                        root.switchUser(event.key === Qt.Key_Left ? -1 : 1);
                     event.accepted = true;
                 } else if (event.key === Qt.Key_Escape
                            || (event.key === Qt.Key_U && (event.modifiers & Qt.ControlModifier))) {

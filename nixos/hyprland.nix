@@ -151,8 +151,10 @@ in
 
       # Blur behind the shell's popovers (OSD, control centre, notifications).
       # ignorealpha keeps their shadows unblurred (see theme.nix). The bar
-      # ("quickshell-bar") is deliberately not blurred.
+      # ("quickshell-bar") is deliberately not blurred, and fades in by
+      # itself (shell/Bar.qml), so Hyprland doesn't animate it.
       layerrule = [
+        "noanim, quickshell-bar"
         "blur, quickshell-popover"
         "ignorealpha ${toString theme.popover.blurIgnoreAlpha}, quickshell-popover"
       ];
