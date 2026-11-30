@@ -4,6 +4,11 @@ let
   theme = import ./theme.nix;
   focus = theme.focus;
   hypr = theme.fmt.hypr;
+
+  # Picture-in-picture video windows. Firefox titles them
+  # "Picture-in-Picture"; Chromium browsers (Brave, Chrome) use
+  # "Picture in picture" with an empty class, so match the title only.
+  pip = "title:^(Picture[- ]in[- ][Pp]icture)$";
 in
 {
   imports = [
@@ -154,7 +159,16 @@ in
 
         # Don't dim video you're watching while working in another window.
         "nodim,class:^(mpv)$"
-        "nodim,class:^(firefox)$,title:^(Picture-in-Picture)$"
+        "nodim,${pip}"
+
+        # Picture-in-picture: a floating video in the bottom-right
+        # corner that follows you across workspaces (pin) and keeps its
+        # aspect ratio when resized.
+        "float,${pip}"
+        "pin,${pip}"
+        "keepaspectratio,${pip}"
+        "size 480 270,${pip}"
+        "move 100%-w-16 100%-w-16,${pip}"
       ];
     };
   };
