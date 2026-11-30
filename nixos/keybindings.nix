@@ -3,6 +3,9 @@
 let
   winvol = "${import ./volume-curve.nix { inherit pkgs; }}/bin/winvol";
 
+  # Quickshell control centre (shell/ControlCentre.qml) over IPC.
+  controlCentre = "${pkgs.quickshell}/bin/qs ipc call controlCentre";
+
   # Switch between kanshi display profiles (defined in display-profiles.nix).
   # Usage: display-profile only|extended
   # Tries each candidate in order; kanshi rejects profiles that don't match
@@ -60,8 +63,8 @@ in
       "$mod CTRL, R, exec, hyprctl reload"
       "$mod CTRL, Q, exit"
 
-      # Swaync notification center 
-      "$mod, N, exec, swaync-client -t"
+      # Control centre (toggles, sliders, outputs, notifications, power)
+      "$mod, N, exec, ${controlCentre} toggle"
 
       # ---------- Apps ----------
       "$mod, Return, exec, $terminal"
@@ -98,8 +101,10 @@ in
       "$mod SHIFT, 3, movetoworkspace, 3"
       "$mod SHIFT, 4, movetoworkspace, 4"
 
-      # ---------- Power menu options ----------
-      "$mod SHIFT, Q, exec, wlogout"
+      # ---------- Power ----------
+      # Control centre with keyboard focus on the power row
+      # (Left/Right to move, Enter to activate, Esc to close).
+      "$mod SHIFT, Q, exec, ${controlCentre} power"
     ];
 
     bindel = [

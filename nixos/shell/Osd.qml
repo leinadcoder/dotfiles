@@ -3,11 +3,10 @@
 // hides 1.2 s after the last change with a 150 ms fade. Never takes input.
 import QtQuick
 import QtQuick.Effects
-import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
-import Quickshell.Hyprland
 import qs
+import qs.components
 import qs.services
 
 PanelWindow {
@@ -29,21 +28,10 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-    // The bar's monitor objects are safe to read; Hyprland.focusedMonitor
-    // can dangle in Quickshell 0.2.1 (see bar/WindowTitle.qml).
-    function focusedScreen() {
-        for (const s of Quickshell.screens) {
-            const m = Hyprland.monitorFor(s);
-            if (m && m.focused)
-                return s;
-        }
-        return Quickshell.screens[0];
-    }
-
     function flash() {
         if (Panels.controlCentreOpen)
             return;
-        const s = focusedScreen();
+        const s = Panels.focusedScreen();
         if (screen !== s)
             screen = s;
         fade.stop();
@@ -115,35 +103,11 @@ PanelWindow {
                 }
                 spacing: Theme.osd.gap
 
-                // Speaker, with sound waves or a cross when muted
-                // (24-unit stroke icons from the mockup, drawn at 18 px).
-                Item {
-                    width: Theme.osd.iconSize
-                    height: parent.height
-
-                    Shape {
-                        anchors.centerIn: parent
-                        width: 24
-                        height: 24
-                        scale: Theme.osd.iconSize / 24
-                        preferredRendererType: Shape.CurveRenderer
-
-                        ShapePath {
-                            strokeColor: Theme.color.foreground
-                            strokeWidth: 1.8
-                            fillColor: "transparent"
-                            joinStyle: ShapePath.RoundJoin
-                            capStyle: ShapePath.RoundCap
-                            PathSvg { path: "M4 9h3l5-4v14l-5-4H4z" }
-                        }
-                        ShapePath {
-                            strokeColor: Theme.color.foreground
-                            strokeWidth: 1.8
-                            fillColor: "transparent"
-                            capStyle: ShapePath.RoundCap
-                            PathSvg { path: Volume.muted ? "M16 9l5 6M21 9l-5 6" : "M16 9a4 4 0 0 1 0 6" }
-                        }
-                    }
+                Icon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: Theme.osd.iconSize
+                    path: Volume.muted ? Icons.speakerMuted : Icons.speaker
+                    color: Theme.color.foreground
                 }
 
                 Rectangle {

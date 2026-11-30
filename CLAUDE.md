@@ -63,7 +63,7 @@ The flake (`flake.nix`) is pinned to `nixos-25.11` / `home-manager release-25.11
 - `packages.nix` — user packages
 - `hyprland.nix` — Hyprland compositor config
 - `keybindings.nix` — Hyprland key bindings
-- `quickshell.nix` — Quickshell desktop shell (top bar, volume OSD). Builds `shell/` plus generated `Theme.qml` (from `theme.nix`), `Audio.qml` (from `audio-curve.nix`) and `Commands.qml` (store paths) into one store dir linked as `~/.config/quickshell`; started by `qs` in `autostart.nix`. Quickshell is 0.2.1: don't read `Hyprland.activeToplevel`/`focusedMonitor` (they can dangle and segfault the shell)
+- `quickshell.nix` — Quickshell desktop shell (top bar, volume OSD, control centre: toggles, sliders, outputs, power; `qs ipc call controlCentre toggle|power` on Super+N / Super+Shift+Q). Builds `shell/` plus generated `Theme.qml` (from `theme.nix`), `Audio.qml` (from `audio-curve.nix`) and `Commands.qml` (store paths) into one store dir linked as `~/.config/quickshell`; started by `qs` in `autostart.nix`. Quickshell is 0.2.1: don't read `Hyprland.activeToplevel`/`focusedMonitor` (they can dangle and segfault the shell)
 - `rofi.nix` — app launcher
 - `ghostty.nix` — terminal emulator
 - `zsh.nix` — shell

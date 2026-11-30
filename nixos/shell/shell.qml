@@ -7,9 +7,16 @@ ShellRoot {
     // One bar per screen; Quickshell adds and removes bars as outputs come
     // and go (kanshi profile switches, hot-plug).
     Variants {
+        id: bars
         model: Quickshell.screens
 
         Bar {}
+    }
+
+    // Opens from the bar (clock, volume, battery) or `qs ipc call
+    // controlCentre toggle|power`. Clicks on any bar don't close it.
+    ControlCentre {
+        barWindows: bars.instances
     }
 
     // Volume OSD; moves to the focused screen each time it shows.

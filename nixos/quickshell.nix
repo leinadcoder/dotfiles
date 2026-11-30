@@ -1,7 +1,7 @@
 { pkgs, lib, ... }:
 
-# Quickshell desktop shell: the bar (and, in later phases, the volume OSD,
-# control centre and notifications). The QML lives in ./shell and is deployed
+# Quickshell desktop shell: the bar, the volume OSD and the control centre
+# (and, in phase 5, notifications). The QML lives in ./shell and is deployed
 # to ~/.config/quickshell; Theme.qml, Audio.qml and Commands.qml are generated
 # here so every colour comes from theme.nix, the volume curve from
 # audio-curve.nix, and every command is a store path.
@@ -14,6 +14,7 @@ let
   theme = import ./theme.nix;
   c = theme.colors;
   qml = theme.fmt.qml;
+  cc = theme.controlCentre;
   winvol = "${import ./volume-curve.nix { inherit pkgs; }}/bin/winvol";
 
   # theme.nix shadow layers -> a QML list for RectangularShadow:
@@ -75,6 +76,28 @@ let
             readonly property var shadow: ${shadowList theme.popover.shadow}
         }
 
+        readonly property QtObject cc: QtObject {
+            readonly property int width: ${toString cc.width}
+            readonly property int top: ${toString cc.top}
+            readonly property int right: ${toString cc.right}
+            readonly property int padding: ${toString cc.padding}
+            readonly property int gap: ${toString cc.gap}
+            readonly property int tileHeight: ${toString cc.tile.height}
+            readonly property int tileRadius: ${toString cc.tile.radius}
+            readonly property int tileGap: ${toString cc.tile.gap}
+            readonly property int track: ${toString cc.slider.track}
+            readonly property int labelWidth: ${toString cc.slider.labelWidth}
+            readonly property int valueWidth: ${toString cc.slider.valueWidth}
+            readonly property int rowHeight: ${toString cc.row.height}
+            readonly property int rowRadius: ${toString cc.row.radius}
+            readonly property color selected: "${qml cc.selected}"
+            readonly property int cardRadius: ${toString cc.card.radius}
+            readonly property color cardFill: "${qml cc.card.fill}"
+            readonly property int powerWidth: ${toString cc.power.width}
+            readonly property int powerHeight: ${toString cc.power.height}
+            readonly property int powerRadius: ${toString cc.power.radius}
+        }
+
         readonly property QtObject osd: QtObject {
             readonly property int width: ${toString theme.osd.width}
             readonly property int height: ${toString theme.osd.height}
@@ -102,102 +125,6 @@ let
     }
   '';
 
-  rofi = "${pkgs.rofi}/bin/rofi";
-  nmcli = "${pkgs.networkmanager}/bin/nmcli";
-  wpctl = "${pkgs.wireplumber}/bin/wpctl";
-
-  # ---- Interim rofi menus (moved from waybar.nix) -------------------------
-  # Phase 4's control centre replaces all four; keep their commands in sync
-  # with it until then.
-  audioMenu = pkgs.writeShellScript "shell-audio-menu" ''
-    set -eu
-
-    choice="$(${rofi} -dmenu -i -p "Audio" <<'MENU'
-    Toggle mute
-    Volume +5%
-    Volume -5%
-    Open audio settings
-    MENU
-    )" || exit 0
-
-    case "$choice" in
-      "Toggle mute") ${wpctl} set-mute @DEFAULT_AUDIO_SINK@ toggle ;;
-      "Volume +5%") ${winvol} up 5 ;;
-      "Volume -5%") ${winvol} down 5 ;;
-      "Open audio settings") ${pkgs.pavucontrol}/bin/pavucontrol >/dev/null 2>&1 & ;;
-    esac
-  '';
-
-  networkMenu = pkgs.writeShellScript "shell-network-menu" ''
-    set -eu
-
-    wifi_state="$(${nmcli} -t -f WIFI general 2>/dev/null || true)"
-    if [ "$wifi_state" = "enabled" ]; then
-      toggle_label="Disable Wi-Fi"
-    else
-      toggle_label="Enable Wi-Fi"
-    fi
-
-    choice="$(${rofi} -dmenu -i -p "Network" <<MENU
-    $toggle_label
-    Connect to Wi-Fi…
-    Open advanced settings
-    MENU
-    )" || exit 0
-
-    case "$choice" in
-      "Enable Wi-Fi") ${nmcli} radio wifi on ;;
-      "Disable Wi-Fi") ${nmcli} radio wifi off ;;
-      "Open advanced settings") ${pkgs.networkmanagerapplet}/bin/nm-connection-editor >/dev/null 2>&1 & ;;
-      "Connect to Wi-Fi…")
-        ${nmcli} device wifi rescan >/dev/null 2>&1 || true
-        network="$(${nmcli} -t -f SSID,SIGNAL,SECURITY device wifi list \
-          | ${pkgs.gawk}/bin/awk -F: 'NF && $1 != "" && !seen[$1]++ { printf "%-34s  %3s%%  %s\n", $1, $2, ($3 == "" ? "open" : $3) }' \
-          | ${rofi} -dmenu -i -p "Wi-Fi")" || exit 0
-        ssid="$(printf '%s' "$network" | ${pkgs.gawk}/bin/awk '{sub(/[[:space:]]+[0-9]+%.*$/, ""); sub(/[[:space:]]+$/, ""); print}')"
-        [ -n "$ssid" ] && ${nmcli} device wifi connect "$ssid"
-        ;;
-    esac
-  '';
-
-  powerMenu = pkgs.writeShellScript "shell-power-menu" ''
-    set -eu
-    choice="$(${rofi} -dmenu -i -p "Power" <<'MENU'
-    Lock
-    Suspend
-    Log out
-    Restart
-    Shut down
-    MENU
-    )" || exit 0
-
-    case "$choice" in
-      "Lock") ${pkgs.hyprlock}/bin/hyprlock ;;
-      "Suspend") ${pkgs.systemd}/bin/systemctl suspend ;;
-      "Log out") ${pkgs.hyprland}/bin/hyprctl dispatch exit ;;
-      "Restart") ${pkgs.systemd}/bin/systemctl reboot ;;
-      "Shut down") ${pkgs.systemd}/bin/systemctl poweroff ;;
-    esac
-  '';
-
-  # Clock click until the control centre exists: one menu that reaches the
-  # three above, so Wi-Fi stays reachable now that the bar has no icon for it.
-  controlMenu = pkgs.writeShellScript "shell-control-menu" ''
-    set -eu
-    choice="$(${rofi} -dmenu -i -p "Control" <<'MENU'
-    Network…
-    Audio…
-    Power…
-    MENU
-    )" || exit 0
-
-    case "$choice" in
-      "Network…") exec ${networkMenu} ;;
-      "Audio…") exec ${audioMenu} ;;
-      "Power…") exec ${powerMenu} ;;
-    esac
-  '';
-
   commandsQml = ''
     // Generated by quickshell.nix. Absolute store paths for every command
     // the shell runs, so it doesn't depend on the session PATH.
@@ -208,11 +135,16 @@ let
 
     Singleton {
         readonly property string winvol: "${winvol}"
-        readonly property string wpctl: "${wpctl}"
+        readonly property string wpctl: "${pkgs.wireplumber}/bin/wpctl"
+        readonly property string pavucontrol: "${pkgs.pavucontrol}/bin/pavucontrol"
+        readonly property string nmcli: "${pkgs.networkmanager}/bin/nmcli"
+        readonly property string nmConnectionEditor: "${pkgs.networkmanagerapplet}/bin/nm-connection-editor"
+        readonly property string bluemanManager: "${pkgs.blueman}/bin/blueman-manager"
+        readonly property string brightnessctl: "${pkgs.brightnessctl}/bin/brightnessctl"
+        readonly property string hyprctl: "${pkgs.hyprland}/bin/hyprctl"
+        readonly property string hyprlock: "${pkgs.hyprlock}/bin/hyprlock"
+        readonly property string systemctl: "${pkgs.systemd}/bin/systemctl"
         readonly property string swayncClient: "${pkgs.swaynotificationcenter}/bin/swaync-client"
-        readonly property string audioMenu: "${audioMenu}"
-        readonly property string powerMenu: "${powerMenu}"
-        readonly property string controlMenu: "${controlMenu}"
     }
   '';
 

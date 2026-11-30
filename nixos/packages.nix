@@ -24,7 +24,6 @@
     blueman
     kanshi
     libnotify
-    wlogout
     fastfetch
     gawk
 

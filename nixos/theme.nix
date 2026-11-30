@@ -32,6 +32,7 @@ let
     success = "#8bd49c";
     warning = "#f6c177";
     urgent = "#ff9b8f";
+    urgentSoft = "#3a2226";              # tinted background for urgent buttons
     shadow = "#000000";
   };
 
@@ -137,6 +138,24 @@ in
     # the darkest shadow (0.50) and the fill (0.80), or the shadow under a
     # popover gets blurred too and shows as a band below it.
     blurIgnoreAlpha = 0.6;
+  };
+
+  # Control centre: opens under the bar at the top right.
+  controlCentre = {
+    width = 380;
+    top = 10;                            # gap below the bar
+    right = 14;                          # gap to the screen edge
+    padding = 16;
+    gap = 14;                            # between sections
+    tile = { height = 56; radius = 12; gap = 8; };
+    slider = { track = 6; labelWidth = 100; valueWidth = 40; };
+    row = { height = 36; radius = 9; };  # output devices, network list
+    selected = { hex = colors.accentSoft; alpha = 0.70; };
+    card = {                             # notification history entries
+      radius = 10;
+      fill = { hex = colors.background; alpha = 0.55; };
+    };
+    power = { width = 60; height = 44; radius = 10; };
   };
 
   # Volume OSD: a pill at the bottom centre (sizes in logical px).

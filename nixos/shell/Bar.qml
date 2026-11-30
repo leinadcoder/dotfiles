@@ -78,6 +78,7 @@ PanelWindow {
         }
 
         Status {
+            barScreen: root.modelData
             anchors {
                 right: parent.right
                 rightMargin: Theme.bar.paddingX
