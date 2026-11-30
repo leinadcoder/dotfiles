@@ -51,6 +51,12 @@ pkgs.testers.runNixOSTest {
     };
     services.timesyncd.enable = false;
 
+    # The Tsukimi wallpaper follows the clock: draw it once for a fixed time
+    # (the VM's 10:00 UTC is 05:00 in America/Cancun) and keep the timer from
+    # redrawing it mid-test.
+    systemd.services.tsukimi.scriptArgs = "2026-01-15 05:00";
+    systemd.timers.tsukimi.enable = false;
+
     # Autologin straight into the user's session instead of the greeter,
     # once Home Manager has written the user's config.
     services.greetd.settings.initial_session = {

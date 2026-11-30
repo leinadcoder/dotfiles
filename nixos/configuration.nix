@@ -8,6 +8,7 @@
     ./modules/graphics.nix
     ./modules/greeter.nix
     ./modules/audio-loudness.nix
+    ./modules/tsukimi.nix
     ./system-packages.nix
   ];
 

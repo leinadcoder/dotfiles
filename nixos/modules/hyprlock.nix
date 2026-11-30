@@ -1,4 +1,4 @@
-{ config, ... }:
+{ pkgs, ... }:
 
 let
   theme = import ../theme.nix;
@@ -13,8 +13,8 @@ let
   # Pango markup in hyprlock text: `#` starts a comment, so it is written `##`.
   markup = hex: builtins.replaceStrings [ "#" ] [ "##" ] hex;
 
-  wallpaper =
-    "${config.home.homeDirectory}/Pictures/wallpapers/lock-screen.jpg";
+  # The Tsukimi picture (wallpaper/, drawn by modules/tsukimi.nix).
+  wallpaper = (import ../wallpaper { inherit pkgs; }).path;
 in
 {
   programs.hyprlock = {

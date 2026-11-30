@@ -203,6 +203,31 @@ in
     ];
   };
 
+  # Tsukimi wallpaper (wallpaper/): passed to the generator as one JSON file.
+  # `keys` is the time-of-day table, interpolated linearly between hours:
+  # sky top, sky at the horizon, the band along the horizon, star alpha,
+  # moon height (fraction of the screen from the top) and moon alpha.
+  # All blues; the only warm hint is the band at dawn and dusk.
+  wallpaper = {
+    deep = "#070b10";                    # ridges, deep water, shoreline
+    moon = "#c9d4e0";                    # moon disc and stars
+    moonShade = "#9fb3c8";               # mixed 40% into the disc
+    halo = "#3d6a96";                    # glow around the moon
+    glitter = colors.accentActive;       # tint of the moon's path on the water
+    rake = colors.border;                # raked lines on the far water
+    keys = [
+      { hour = 0;   skyTop = "#05080d"; horizon = "#0f2136"; band = "#14304d"; stars = 1.00; moonHeight = 0.22; moonAlpha = 1.00; }
+      { hour = 5;   skyTop = "#070c14"; horizon = "#14283f"; band = "#1b3b60"; stars = 0.70; moonHeight = 0.30; moonAlpha = 0.95; }
+      { hour = 6.5; skyTop = "#0b1828"; horizon = "#2a4a6c"; band = "#6a5a6a"; stars = 0.10; moonHeight = 0.40; moonAlpha = 0.55; }
+      { hour = 9;   skyTop = "#13304d"; horizon = "#35587a"; band = "#4d6d8e"; stars = 0.00; moonHeight = 0.46; moonAlpha = 0.25; }
+      { hour = 13;  skyTop = "#16365a"; horizon = "#3c6184"; band = "#5679a0"; stars = 0.00; moonHeight = 0.46; moonAlpha = 0.18; }
+      { hour = 17;  skyTop = "#11294a"; horizon = "#2e4c70"; band = "#4a5a78"; stars = 0.00; moonHeight = 0.42; moonAlpha = 0.30; }
+      { hour = 19;  skyTop = "#0a1424"; horizon = "#1f3753"; band = "#5b4a5e"; stars = 0.15; moonHeight = 0.34; moonAlpha = 0.80; }
+      { hour = 21;  skyTop = "#06090f"; horizon = "#11243a"; band = "#183552"; stars = 0.85; moonHeight = 0.26; moonAlpha = 1.00; }
+      { hour = 24;  skyTop = "#05080d"; horizon = "#0f2136"; band = "#14304d"; stars = 1.00; moonHeight = 0.22; moonAlpha = 1.00; }
+    ];
+  };
+
   fonts = {
     interface = "Noto Sans";
     monospace = "JetBrainsMono Nerd Font";

@@ -62,6 +62,7 @@ The flake (`flake.nix`) is pinned to `nixos-25.11` / `home-manager release-25.11
 - `system-packages.nix` — system-wide packages
 - `modules/graphics.nix` — GPU / display driver settings
 - `modules/audio-loudness.nix` — PipeWire smart filter (compressor + limiter, swh LADSPA) in front of the internal analog sink to match Windows' MaxxAudio loudness; tune gain at the top of the file
+- `modules/tsukimi.nix` — Tsukimi wallpaper: system service + 15-min timer (also before `greetd`) runs `wallpaper/` (`tsukimi.py`, palette = `theme.wallpaper` as JSON) as user `tsukimi` into `/var/cache/tsukimi/current.png` (3840x2160, written to `.tmp` then renamed), the one picture for hyprpaper, hyprlock and the login/lock screens. Deterministic for a date and time; `tsukimi OUT W H [YYYY-MM-DD HH:MM]` renders by hand
 - `modules/greeter.nix` — login screen: greetd → Hyprland (greeter-only config) → regreet, styled from `theme.nix`; runs kanshi with the same profiles as the user session so only one monitor shows the prompt
 
 **Shared data**:
@@ -79,7 +80,7 @@ The flake (`flake.nix`) is pinned to `nixos-25.11` / `home-manager release-25.11
 - `ghostty.nix` — terminal emulator
 - `zsh.nix` — shell
 - `autostart.nix` — session autostart
-- `hyprpaper.nix` — wallpaper (expects image at `~/Pictures/wallpapers/nixos-hyprland.jpg`)
+- `hyprpaper.nix` — wallpaper: shows `/var/cache/tsukimi/current.png`; a user path unit (`tsukimi-reload`) reloads it when the timer redraws it, alternating between two spellings of the path because hyprpaper caches images by path
 - `modules/hyprlock.nix` — screen lock
 - `modules/hypridle.nix` — idle daemon
 
