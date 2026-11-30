@@ -1,5 +1,10 @@
 { ... }:
 
+let
+  theme = import ./theme.nix;
+  focus = theme.focus;
+  hypr = theme.fmt.hypr;
+in
 {
   imports = [
     ./keybindings.nix
@@ -58,9 +63,10 @@
         # match for a main-window workflow similar to MonadTall.
         layout = "master";
 
-        # Theme migrated from the current Qtile dark palette.
-        "col.active_border" = "rgba(f1ffffee)";
-        "col.inactive_border" = "rgba(615f5fee)";
+        # "Depth + dim": a faint blue edge on the focused window, a
+        # near-invisible one elsewhere. Depth comes from the shadow below.
+        "col.active_border" = hypr focus.activeBorder;
+        "col.inactive_border" = hypr focus.inactiveBorder;
 
         resize_on_border = false;
         allow_tearing = false;
@@ -73,11 +79,18 @@
         inactive_opacity = 1.0;
         fullscreen_opacity = 1.0;
 
+        # Inactive windows are dimmed slightly; video players opt out
+        # through the nodim rules below.
+        dim_inactive = true;
+        dim_strength = focus.dimStrength;
+
         shadow = {
           enabled = true;
-          range = 8;
-          render_power = 2;
-          color = "rgba(0f101aaa)";
+          range = focus.shadow.range;
+          render_power = focus.shadow.renderPower;
+          offset = focus.shadow.offset;
+          color = hypr focus.shadow.active;
+          color_inactive = hypr focus.shadow.inactive;
         };
 
         blur = {
@@ -138,6 +151,10 @@
         "float,class:^(ssh-askpass)$"
         "float,class:^(pinentry)$"
         "float,title:^(pinentry)$"
+
+        # Don't dim video you're watching while working in another window.
+        "nodim,class:^(mpv)$"
+        "nodim,class:^(firefox)$,title:^(Picture-in-Picture)$"
       ];
     };
   };
