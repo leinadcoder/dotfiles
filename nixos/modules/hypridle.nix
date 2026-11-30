@@ -1,11 +1,9 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 
 let
-  # Evita abrir una segunda instancia de Hyprlock.
-  lockCommand = ''
-    ${pkgs.procps}/bin/pgrep -x hyprlock > /dev/null \
-      || ${pkgs.hyprlock}/bin/hyprlock
-  '';
+  # Pantalla de bloqueo de Quickshell (quickshell.nix); no abre una segunda
+  # instancia y recurre a Hyprlock si falla.
+  lockCommand = config.desktop.lockScreen;
 
   loginctl = "${pkgs.systemd}/bin/loginctl";
 in

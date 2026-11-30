@@ -30,5 +30,6 @@ Singleton {
     readonly property string logout: "M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4 M15 8l4 4-4 4M19 12H9"
     readonly property string restart: "M20 12a8 8 0 1 1-2.3-5.6 M20 4v5h-5"
     readonly property string power: "M12 3v9 M6.3 6.3a8 8 0 1 0 11.4 0"
+    readonly property string battery: "M4 7h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z M22 11v2"
     readonly property string keyboard: "M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"
 }

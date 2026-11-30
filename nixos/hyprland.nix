@@ -140,6 +140,9 @@ in
         force_default_wallpaper = 0;
         mouse_move_enables_dpms = true;
         key_press_enables_dpms = true;
+        # If the lock screen dies, the session stays locked and hyprlock can
+        # take it over (quickshell.nix lock-screen script).
+        allow_session_lock_restore = true;
       };
 
       gesture = [ 

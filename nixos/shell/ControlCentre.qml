@@ -51,7 +51,7 @@ PanelWindow {
     function run(name) {
         close();
         const cmd = {
-            lock: [Commands.hyprlock],
+            lock: [Commands.loginctl, "lock-session"],   // hypridle -> lock screen
             suspend: [Commands.systemctl, "suspend"],
             logout: [Commands.hyprctl, "dispatch", "exit"],
             restart: [Commands.systemctl, "reboot"],

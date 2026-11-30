@@ -12,7 +12,8 @@
     ./system-packages.nix
   ];
 
-  security.pam.services.hyprlock = {};
+  security.pam.services.hyprlock = {};   # fallback lock screen
+  security.pam.services.qs-lock = {};    # Quickshell lock screen (shell/lock.qml)
 
   # Host identity.
   networking.hostName = "coder";
