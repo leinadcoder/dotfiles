@@ -209,7 +209,7 @@ PanelWindow {
                     CcSlider {
                         width: parent.width
                         label: "Volume"
-                        iconPath: Volume.muted ? Icons.speakerMuted : Icons.speaker
+                        iconPath: Volume.icon
                         iconClickable: true
                         value: Volume.percent
                         dimmed: Volume.muted

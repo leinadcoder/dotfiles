@@ -153,6 +153,7 @@ let
     Singleton {
         readonly property string winvol: "${winvol}"
         readonly property string wpctl: "${pkgs.wireplumber}/bin/wpctl"
+        readonly property string pactl: "${pkgs.pulseaudio}/bin/pactl"
         readonly property string pavucontrol: "${pkgs.pavucontrol}/bin/pavucontrol"
         readonly property string nmcli: "${pkgs.networkmanager}/bin/nmcli"
         readonly property string nmConnectionEditor: "${pkgs.networkmanagerapplet}/bin/nm-connection-editor"

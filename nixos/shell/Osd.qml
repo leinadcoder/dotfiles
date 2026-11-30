@@ -21,7 +21,7 @@ PanelWindow {
     readonly property bool isVolume: mode === "volume"
     readonly property bool brightnessKnown: Brightness.available(screen)
 
-    readonly property string icon: isVolume ? (Volume.muted ? Icons.speakerMuted : Icons.speaker) : Icons.sun
+    readonly property string icon: isVolume ? Volume.icon : Icons.sun
     readonly property real fill: isVolume ? (Volume.muted ? 0 : Volume.percent) : Brightness.percent(screen)
     readonly property bool dimmed: isVolume ? Volume.muted : !brightnessKnown
     readonly property string label: isVolume ? (Volume.muted ? "Muted" : Volume.percent + "%")

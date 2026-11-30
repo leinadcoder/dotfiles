@@ -3,6 +3,7 @@
 // centre on this screen; the module that opened it gets the active pill.
 import QtQuick
 import Quickshell
+import Quickshell.Bluetooth
 import Quickshell.Services.UPower
 import qs
 import qs.components
@@ -27,10 +28,7 @@ Row {
 
         text: Volume.ready ? Volume.percent + "%" : ""
         textColor: Volume.muted ? Theme.color.foregroundMuted : Theme.color.foreground
-        iconPath: Volume.muted ? Icons.speakerMuted
-            : Volume.percent === 0 ? Icons.speakerOff
-            : Volume.percent < 50 ? Icons.speaker
-            : Icons.speakerHigh
+        iconPath: Volume.icon
         visible: Volume.ready
         open: root.isOpenFrom("volume")
 
@@ -69,6 +67,22 @@ Row {
         }
 
         onClicked: Panels.toggleControlCentre(root.barScreen, "network")
+    }
+
+    // ---- Bluetooth ------------------------------------------------------
+    // Bright while a device is connected, dimmed when on with nothing
+    // connected, crossed out when off; hidden without an adapter.
+    BarModule {
+        readonly property var adapter: Bluetooth.defaultAdapter
+        readonly property bool connected: !!adapter && adapter.enabled
+            && adapter.devices.values.some(d => d.connected)
+
+        visible: !!adapter
+        open: root.isOpenFrom("bluetooth")
+        iconPath: adapter && adapter.enabled ? Icons.bluetooth : Icons.bluetoothOff
+        iconColor: connected ? Theme.color.foreground : Theme.color.inactive
+
+        onClicked: Panels.toggleControlCentre(root.barScreen, "bluetooth")
     }
 
     // ---- Battery --------------------------------------------------------

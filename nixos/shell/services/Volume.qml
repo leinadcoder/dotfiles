@@ -11,8 +11,10 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Pipewire
 import qs
+import qs.components
 
 Singleton {
     id: root
@@ -30,6 +32,18 @@ Singleton {
     readonly property string sinkName: !sink ? ""
         : sink.description || sink.nickname || sink.name
 
+    // Headphones or a headset: a Bluetooth headset (form factor) or the jack
+    // (active port), the same rule winvol used for Waybar's icon.
+    property bool headphones: false
+
+    // The volume icon everywhere (bar, OSD, control centre). Muted
+    // headphones keep the headphones icon; callers dim it.
+    readonly property string icon: headphones ? Icons.headphones
+        : muted ? Icons.speakerMuted
+        : percent === 0 ? Icons.speakerOff
+        : percent < 50 ? Icons.speaker
+        : Icons.speakerHigh
+
     // Emitted when the volume or mute state of the same sink changes after
     // it has settled: not at startup and not while switching sinks.
     signal adjusted()
@@ -44,10 +58,57 @@ Singleton {
 
     property bool armed: false
 
-    onSinkChanged: { armed = false; settle.restart(); }
+    onSinkChanged: { armed = false; settle.restart(); checkOutput(); }
     onReadyChanged: { armed = false; settle.restart(); }
     onPercentChanged: if (armed) adjusted()
     onMutedChanged: if (armed) adjusted()
+
+    // ---- Headphones ---------------------------------------------------------
+    // PwNode doesn't expose the active port, so ask pactl when the default
+    // sink changes and on every sink/card event (plugging the jack switches
+    // the port).
+    function checkOutput() { outputTimer.restart(); }
+
+    Timer {
+        id: outputTimer
+        interval: 250
+        onTriggered: if (!outputQuery.running) outputQuery.running = true
+    }
+
+    Process {
+        id: outputQuery
+        command: [Commands.pactl, "--format=json", "list", "sinks"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const name = root.sink ? root.sink.name : "";
+                    const s = JSON.parse(text).find(x => x.name === name);
+                    const hint = s ? (s.active_port ?? "") + " " + (s.properties?.["device.form_factor"] ?? "") : "";
+                    root.headphones = /headphone|headset|hands-free/.test(hint);
+                } catch (e) {
+                    root.headphones = false;
+                }
+            }
+        }
+    }
+
+    // Dies with the shell (see Commands.setpriv).
+    Process {
+        id: outputEvents
+        running: true
+        command: [Commands.setpriv, "--pdeathsig", "TERM", "--", Commands.pactl, "subscribe"]
+        stdout: SplitParser {
+            onRead: line => {
+                if (/ on (sink|card|server) /.test(line + " "))
+                    root.checkOutput();
+            }
+        }
+        onExited: outputRetry.start()
+    }
+
+    Timer { id: outputRetry; interval: 2000; onTriggered: outputEvents.running = true }
+
+    Component.onCompleted: checkOutput()
 
     Timer {
         id: settle
