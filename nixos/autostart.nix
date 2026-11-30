@@ -5,11 +5,8 @@
     # Applications and small desktop services started once when Hyprland begins.
     # Keep this file focused only on session startup, not on installing packages.
     exec-once = [
-      # Top bar, equivalent to the Qtile bar.
-      "waybar"
-
-      # Notification daemon.
-      "swaync"
+      # Quickshell desktop shell: the top bar (see quickshell.nix).
+      "qs"
 
       # Wallpaper daemon.
       "hyprpaper"

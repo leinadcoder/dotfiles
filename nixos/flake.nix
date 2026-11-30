@@ -28,29 +28,44 @@
           config.allowUnfree = true;
         };
       };
+
+      specialArgs = {
+        inherit inputs;
+        inherit username hostname;
+      };
+
+      # The whole system, shared by the real host and the screenshot test VM.
+      systemModules = [
+        ({ ... }: { nixpkgs.overlays = [ overlay-unstable ]; })
+        ./configuration.nix
+        home-manager.nixosModules.home-manager
+
+        {
+          home-manager.useGlobalPkgs = true;
+          home-manager.useUserPackages = true;
+          home-manager.backupFileExtension = "backup";
+
+          home-manager.users.${username} = import ./home.nix;
+        }
+      ];
+
+      pkgs = nixpkgs.legacyPackages.${system};
+
+      # Boots the desktop in a VM and screenshots it (tests/desktop-visual.nix).
+      # record = false compares against tests/baselines; true only captures.
+      desktopVisual = record: import ./tests/desktop-visual.nix {
+        inherit pkgs systemModules specialArgs username record;
+      };
     in
     {
       nixosConfigurations.${hostname} = nixpkgs.lib.nixosSystem {
-        inherit system;
-
-        specialArgs = {
-	  inherit inputs;
-	  inherit username hostname;
-	};
-
-        modules = [
-          ({ ... }: { nixpkgs.overlays = [ overlay-unstable ]; })
-          ./configuration.nix
-          home-manager.nixosModules.home-manager
-
-          {
-            home-manager.useGlobalPkgs = true;
-            home-manager.useUserPackages = true;
-            home-manager.backupFileExtension = "backup";
-
-            home-manager.users.${username} = import ./home.nix;
-          }
-        ];
+        inherit system specialArgs;
+        modules = systemModules;
       };
+
+      checks.${system}.desktop-visual = desktopVisual false;
+
+      # New baselines: tests/update-baselines.sh builds this and copies the shots.
+      packages.${system}.desktop-visual-screenshots = desktopVisual true;
     };
 }

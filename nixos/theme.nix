@@ -1,19 +1,27 @@
 # Shared visual language for the Hyprland desktop.
 # Import it from visual modules with:
 #   let theme = import ./theme.nix; in
-{
+#
+# Translucent colours are stored as { hex; alpha; } pairs and turned into
+# strings with the `fmt` helpers below, so no module builds colour strings
+# by hand:
+#   theme.fmt.hypr theme.focus.activeBorder  -> "rgba(3b82c44d)"   (Hyprland)
+#   theme.fmt.css  theme.focus.activeBorder  -> "rgba(59, 130, 196, 0.3)"
+#   theme.fmt.qml  theme.focus.activeBorder  -> "#4d3b82c4"        (QML #AARRGGBB)
+#   theme.fmt.hex8 theme.focus.activeBorder  -> "#3b82c44d"        (rofi, CSS #RRGGBBAA)
+# Without alpha, fmt.hypr gives Hyprland's opaque form: "rgb(3b82c4)".
+let
   colors = {
     background = "#0b1017";
-    backgroundAlpha = "#0b1017f2";
-    backgroundRgba = "rgba(11, 16, 23, 0.95)";
 
     surface = "#121a24";
-    surfaceAlpha = "#121a24e8";
-    surfaceRgba = "rgba(18, 26, 36, 0.91)";
+    surfaceLow = "#0f1620";              # between background and surface (sidebars)
     surfaceElevated = "#182230";
     surfaceHover = "#1d2a3a";
 
     border = "#26364a";
+    borderStrong = "#36506c";            # hovered controls
+    borderMuted = "#1b2938";             # disabled controls
     foreground = "#e6edf5";
     foregroundMuted = "#8e9bab";
     inactive = "#536174";
@@ -25,17 +33,8 @@
     success = "#8bd49c";
     warning = "#f6c177";
     urgent = "#ff9b8f";
-  };
-
-  fonts = {
-    interface = "Noto Sans";
-    monospace = "JetBrainsMono Nerd Font";
-    waybar = "Noto Sans, JetBrainsMono Nerd Font";
-    size = {
-      small = 10;
-      normal = 11;
-      bar = 13;
-    };
+    urgentSoft = "#3a2226";              # tinted background for urgent buttons
+    shadow = "#000000";
   };
 
   metrics = {
@@ -43,6 +42,175 @@
     radiusSmall = 7;
     borderWidth = 1;
     barHeight = 38;
+  };
+
+  # --- colour helpers (builtins only; theme.nix takes no arguments) -------
+  hexDigits = [ "0" "1" "2" "3" "4" "5" "6" "7" "8" "9" "a" "b" "c" "d" "e" "f" ];
+  digitValue = {
+    "0" = 0; "1" = 1; "2" = 2; "3" = 3; "4" = 4; "5" = 5; "6" = 6; "7" = 7;
+    "8" = 8; "9" = 9; "a" = 10; "b" = 11; "c" = 12; "d" = 13; "e" = 14; "f" = 15;
+    "A" = 10; "B" = 11; "C" = 12; "D" = 13; "E" = 14; "F" = 15;
+  };
+  # "#rrggbb" -> 6 hex chars; rejects anything else so typos fail the build.
+  rgbHex = hex:
+    if builtins.match "#[0-9a-fA-F]{6}" hex != null
+    then builtins.substring 1 6 hex
+    else throw "theme.nix: expected #rrggbb, got ${hex}";
+  channel = hex: i:
+    let h = rgbHex hex; d = n: digitValue.${builtins.substring n 1 h}; in
+    d i * 16 + d (i + 1);
+  byteHex = n: builtins.elemAt hexDigits (n / 16) + builtins.elemAt hexDigits (n - (n / 16) * 16);
+  alphaByte = a: builtins.floor (a * 255 + 0.5);
+  # Trim float noise for CSS output (0.30000001 -> 0.3).
+  alphaCss = a:
+    let s = toString (builtins.floor (a * 100 + 0.5) / 100.0); in
+    builtins.head (builtins.match "([0-9]+(\\.[0-9]*[1-9])?)\\.?0*" s);
+
+  fmt = {
+    hypr = { hex, alpha ? null }:
+      if alpha == null then "rgb(${rgbHex hex})"
+      else "rgba(${rgbHex hex}${byteHex (alphaByte alpha)})";
+    css = { hex, alpha ? 1.0 }:
+      "rgba(${toString (channel hex 0)}, ${toString (channel hex 2)}, ${toString (channel hex 4)}, ${alphaCss alpha})";
+    qml = { hex, alpha ? 1.0 }: "#${byteHex (alphaByte alpha)}${rgbHex hex}";
+    hex8 = { hex, alpha ? 1.0 }: "#${rgbHex hex}${byteHex (alphaByte alpha)}";
+  };
+in
+{
+  inherit colors fmt metrics;
+
+  # Window focus, "Depth + dim": the focused window reads by its shadow,
+  # not its border. Consumed by hyprland.nix.
+  focus = {
+    activeBorder = { hex = colors.accentActive; alpha = 0.30; };
+    inactiveBorder = { hex = colors.border; alpha = 0.25; };
+    dimStrength = 0.12;
+    shadow = {
+      range = 16;
+      renderPower = 3;
+      offset = "0 4";
+      active = { hex = colors.shadow; alpha = 0.50; };
+      inactive = { hex = colors.shadow; alpha = 0.22; };
+    };
+  };
+
+  # Translucent panels outside the shell: rofi's window, the greeter frame.
+  surfaceTranslucent = { hex = colors.surface; alpha = 0.91; };
+
+  # Lock screen (modules/hyprlock.nix).
+  lock = {
+    inputFill = { hex = colors.surface; alpha = 0.90; };
+    textShadow = { hex = colors.shadow; alpha = 0.60; };
+  };
+
+  # Quickshell desktop shell (shell/, quickshell.nix writes these into
+  # Theme.qml). Sizes are logical px.
+  bar = {
+    height = metrics.barHeight;          # also the exclusive zone
+    fill = { hex = colors.background; alpha = 0.45; };
+    # Downward-only shadow: a strip under the bar fading black 35% -> 0,
+    # about CSS `0 8px 16px -8px rgba(0,0,0,.6)`. It reserves no space.
+    shadow = {
+      size = 12;
+      color = { hex = colors.shadow; alpha = 0.35; };
+    };
+    paddingX = 14;
+    gap = 18;                            # between right-side modules
+    titleGap = 8;                        # workspaces -> window title
+    workspace = {
+      gap = 12;
+      activeSize = 9;                    # dot
+      size = 7;                          # square
+      emptyOpacity = 0.75;
+    };
+    iconSize = 16;                       # status icons (volume, Wi-Fi, bell)
+    iconGap = 6;                         # icon -> text
+    battery = { width = 22; height = 11; radius = 3; border = 1.5; };
+    badge = 6;                           # unread dot on the bell
+    # Highlight behind the module whose panel is open.
+    pill = {
+      height = 26;
+      paddingX = 10;
+      radius = metrics.radiusSmall;      # 7
+    };
+  };
+
+  accent = {
+    activePill = { hex = colors.accentActive; alpha = 0.22; };
+  };
+
+  popover = {
+    fill = { hex = colors.surface; alpha = 0.80; };
+    radius = {
+      controlCentre = 16;
+      notification = 14;
+      osd = 24;
+    };
+    # Two layers: CSS `0 18px 44px rgba(0,0,0,.5), 0 2px 6px rgba(0,0,0,.3)`.
+    shadow = [
+      { y = 18; blur = 44; color = { hex = colors.shadow; alpha = 0.50; }; }
+      { y = 2; blur = 6; color = { hex = colors.shadow; alpha = 0.30; }; }
+    ];
+    # Hyprland blurs only pixels more opaque than this. It must sit between
+    # the darkest shadow (0.50) and the fill (0.80), or the shadow under a
+    # popover gets blurred too and shows as a band below it.
+    blurIgnoreAlpha = 0.6;
+  };
+
+  # Control centre: opens under the bar at the top right.
+  controlCentre = {
+    width = 380;
+    top = 10;                            # gap below the bar
+    right = 14;                          # gap to the screen edge
+    padding = 16;
+    gap = 14;                            # between sections
+    tile = { height = 56; radius = 12; gap = 8; };
+    slider = { track = 6; labelWidth = 100; valueWidth = 40; };
+    row = { height = 36; radius = 9; };  # output devices, network list
+    selected = { hex = colors.accentSoft; alpha = 0.70; };
+    card = {                             # notification history entries
+      radius = 10;
+      fill = { hex = colors.background; alpha = 0.55; };
+    };
+    power = { width = 60; height = 44; radius = 10; };
+    calendar = { cell = 30; today = 26; };  # row height, today's circle
+  };
+
+  # Notification popups: stacked top right under the bar, like the control
+  # centre (radius: popover.radius.notification).
+  notification = {
+    width = 380;
+    padding = 14;
+    gap = 8;                             # between stacked popups
+    iconSize = 32;
+    urgentBorder = 1;                    # critical notifications' edge
+  };
+
+  # Volume OSD: a pill at the bottom centre (sizes in logical px).
+  osd = {
+    width = 260;
+    height = 48;
+    bottom = 56;                         # gap to the screen's bottom edge
+    paddingX = 18;
+    gap = 14;
+    iconSize = 18;
+    trackHeight = 5;
+    labelWidth = 36;
+    # Lighter than the popover shadow, as in the mockup:
+    # CSS `0 10px 28px rgba(0,0,0,.45)`.
+    shadow = [
+      { y = 10; blur = 28; color = { hex = colors.shadow; alpha = 0.45; }; }
+    ];
+  };
+
+  fonts = {
+    interface = "Noto Sans";
+    monospace = "JetBrainsMono Nerd Font";
+    size = {
+      small = 10;
+      normal = 11;
+      bar = 13;
+    };
   };
 
   icons = {

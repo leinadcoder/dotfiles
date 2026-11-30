@@ -225,7 +225,8 @@ home.nix
 packages.nix
 hyprland.nix
 keybindings.nix
-waybar.nix
+quickshell.nix
+shell/
 rofi.nix
 ghostty.nix
 theme.nix
@@ -396,10 +397,10 @@ nmtui
 Ejecuta manualmente:
 
 ```bash
-waybar
+qs
 ```
 
-Si muestra errores, revisar `waybar.nix`.
+Si muestra errores, revisar `quickshell.nix` y los archivos QML en `shell/`.
 
 ### No abre Ghostty, Firefox o Rofi
 
@@ -451,7 +452,8 @@ nixos-config/
         ├── packages.nix
         ├── hyprland.nix
         ├── keybindings.nix
-        ├── waybar.nix
+        ├── quickshell.nix
+        ├── shell/
         ├── rofi.nix
         ├── ghostty.nix
         ├── theme.nix

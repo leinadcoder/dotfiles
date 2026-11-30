@@ -24,7 +24,7 @@ in
 
   xdg.configFile."rofi/deep-blue.rasi".text = ''
     * {
-      background: ${c.surfaceAlpha};
+      background: ${theme.fmt.hex8 theme.surfaceTranslucent};
       background-alt: ${c.surfaceElevated};
       foreground: ${c.foreground};
       foreground-muted: ${c.foregroundMuted};

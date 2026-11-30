@@ -5,15 +5,15 @@
 # PipeWire/PulseAudio percentages are cubic (vol^3), which is far quieter at
 # the low end than Windows' slider. This maps a "Windows percent" W to the
 # system volume L as  L = (W/100)^exponent, so stepping W by 2% feels like
-# Windows and waybar shows the Windows-scale number. pavucontrol and other
+# Windows and the bar shows the Windows-scale number. pavucontrol and other
 # apps keep showing the raw system percentage.
 #
-# Fitted from phone recordings (Windows 18% ~= Linux 35%). Raise the exponent
-# toward 1.0 to make low percentages quieter, lower it to make them louder.
+# The exponent lives in audio-curve.nix, shared with the Quickshell volume
+# service so the bar, the OSD and this script always agree.
 #
-# Usage: winvol up [step] | down [step] | get | status | watch
+# Usage: winvol up [step] | down [step] | set <0-100> | get | status | watch
 let
-  exponent = "0.62";
+  inherit (import ./audio-curve.nix) exponent;
 in
 pkgs.writeShellApplication {
   name = "winvol";
@@ -50,6 +50,14 @@ pkgs.writeShellApplication {
       pactl set-sink-volume @DEFAULT_SINK@ "$(to_raw "$new")"
     }
 
+    # Set an absolute Windows-scale percentage (the shell's slider uses this).
+    set_win() {
+      local w=''${1:?usage: winvol set <0-100>}
+      [[ $w =~ ^[0-9]+$ ]] || { echo "winvol set: not a number: $w" >&2; exit 2; }
+      (( w > 100 )) && w=100
+      pactl set-sink-volume @DEFAULT_SINK@ "$(to_raw "$w")"
+    }
+
     status() {
       local r w sys muted sink info icon tip text class=""
       r=$(raw)
@@ -79,9 +87,9 @@ pkgs.writeShellApplication {
         '{text: $text, class: $class, percentage: $p, tooltip: $tip}'
     }
 
-    # Print status now and on every sink/default-device change (for waybar).
+    # Print status now and on every sink/default-device change (for the bar).
     # Failures are swallowed so the loop survives the audio server not being
-    # up yet at login (or restarting); waybar never restarts a dead exec.
+    # up yet at login (or restarting).
     watch() {
       while true; do
         status || true
@@ -97,10 +105,11 @@ pkgs.writeShellApplication {
     case "''${1:-}" in
       up)     step 1 "''${2:-2}" ;;
       down)   step -1 "''${2:-2}" ;;
+      set)    set_win "''${2:-}" ;;
       get)    get ;;
       status) status ;;
       watch)  watch ;;
-      *) echo "usage: winvol up [step] | down [step] | get | status | watch" >&2; exit 2 ;;
+      *) echo "usage: winvol up [step] | down [step] | set <0-100> | get | status | watch" >&2; exit 2 ;;
     esac
   '';
 }

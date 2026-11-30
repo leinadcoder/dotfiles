@@ -11,8 +11,6 @@
 
     # Launcher / bar / desktop services
     rofi
-    waybar
-    swaynotificationcenter
     hyprpaper
     hyprsunset
     polkit_gnome
@@ -25,7 +23,6 @@
     blueman
     kanshi
     libnotify
-    wlogout
     fastfetch
     gawk
 

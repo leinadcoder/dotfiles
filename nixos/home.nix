@@ -1,44 +1,37 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 
 let
-  # waybar duplicates its bars, or leaves them at the old output position, when
-  # outputs are reconfigured, so reload it after each profile. At login kanshi
-  # applies the profile while waybar is still starting; SIGUSR2 would kill it
-  # then, so wait until it is past startup instead of skipping the reload
-  # (skipping left the bar off-screen until the next profile switch).
-  reloadWaybar = pkgs.writeShellScript "reload-waybar" ''
-    sleep 1
-    for pid in $(${pkgs.procps}/bin/pgrep -f '^waybar'); do
-      for _ in $(seq 20); do
-        age=$(${pkgs.procps}/bin/ps -o etimes= -p "$pid") || continue 2
-        [ "$(( age ))" -ge 3 ] && break
-        sleep 0.5
-      done
-      kill -USR2 "$pid" 2>/dev/null || true
-    done
-  '';
+  theme = import ./theme.nix;
+  c = theme.colors;
 in
 {
   imports = [
     ./packages.nix
     ./hyprland.nix
-    ./waybar.nix
+    ./quickshell.nix
     ./zsh.nix
     ./rofi.nix
     ./ghostty.nix
     ./autostart.nix
     ./hyprpaper.nix
-    ./modules/swaync.nix
     ./modules/hyprlock.nix
     ./modules/hypridle.nix
   ];
 
+  # No per-profile hook: the shell's bars re-create their surfaces when their
+  # screen moves or rescales (shell/Bar.qml), which is what the old waybar
+  # reload and redraw hooks were working around.
   services.kanshi = {
     enable = true;
-    settings = map
-      (p: p // { profile = p.profile // { exec = [ "${reloadWaybar}" ]; }; })
-      (import ./display-profiles.nix);
+    settings = import ./display-profiles.nix;
   };
+
+  # kanshi only reads its config at startup and the unit has no reload
+  # command, so restart it whenever the config changes; otherwise a rebuild
+  # keeps the old profiles and hooks running until the next login.
+  systemd.user.services.kanshi.Unit.X-Restart-Triggers = [
+    "${config.xdg.configFile."kanshi/config".source}"
+  ];
 
   gtk = {
     enable = true;
@@ -74,13 +67,13 @@ in
 
     gtk3.extraCss = ''
       /*
-       * Deep Blue — Nemo
+       * Deep Blue — Nemo (colours from theme.nix)
        * Settings limited to the file manager.
        */
 
       .nemo-window {
-        background-color: #0b1017;
-        color: #e6edf5;
+        background-color: ${c.background};
+        color: ${c.foreground};
       }
 
       /* Top bar, menu, and bottom area */
@@ -89,9 +82,9 @@ in
       .nemo-window .toolbar,
       .nemo-window .primary-toolbar,
       .nemo-window statusbar {
-        background-color: #121a24;
-        color: #e6edf5;
-        border-color: #26364a;
+        background-color: ${c.surface};
+        color: ${c.foreground};
+        border-color: ${c.border};
       }
 
       /* Main area */
@@ -99,15 +92,15 @@ in
       .nemo-window iconview,
       .nemo-window treeview,
       .nemo-window scrolledwindow {
-        background-color: #0b1017;
-        color: #e6edf5;
+        background-color: ${c.background};
+        color: ${c.foreground};
       }
 
       /* Sidebar */
       .nemo-window .sidebar {
-        background-color: #0f1620;
-        color: #e6edf5;
-        border-right: 1px solid #26364a;
+        background-color: ${c.surfaceLow};
+        color: ${c.foreground};
+        border-right: 1px solid ${c.border};
       }
 
       .nemo-window .sidebar row {
@@ -118,110 +111,110 @@ in
       }
 
       .nemo-window .sidebar row:hover {
-        background-color: #1d2a3a;
+        background-color: ${c.surfaceHover};
       }
 
       .nemo-window .sidebar row:selected {
-        background-color: #183b5d;
-        color: #e6edf5;
+        background-color: ${c.accentSoft};
+        color: ${c.foreground};
       }
 
       /* Route buttons */
       .nemo-window .path-bar button {
         min-height: 28px;
         padding: 2px 9px;
-        background-color: #182230;
-        color: #e6edf5;
+        background-color: ${c.surfaceElevated};
+        color: ${c.foreground};
         border-color: transparent;
         border-radius: 6px;
         box-shadow: none;
       }
 
       .nemo-window .path-bar button:hover {
-        background-color: #1d2a3a;
+        background-color: ${c.surfaceHover};
       }
 
       .nemo-window .path-bar button:active,
       .nemo-window .path-bar button:checked {
-        background-color: #183b5d;
-        color: #e6edf5;
+        background-color: ${c.accentSoft};
+        color: ${c.foreground};
       }
 
       /* Location and search fields */
       .nemo-window entry {
-        background-color: #182230;
-        color: #e6edf5;
-        border: 1px solid #26364a;
+        background-color: ${c.surfaceElevated};
+        color: ${c.foreground};
+        border: 1px solid ${c.border};
         border-radius: 6px;
         box-shadow: none;
       }
 
       .nemo-window entry:focus {
-        border-color: #3b82c4;
-        box-shadow: inset 0 0 0 1px #3b82c4;
+        border-color: ${c.accentActive};
+        box-shadow: inset 0 0 0 1px ${c.accentActive};
       }
 
       /* File selection */
       .nemo-window .view:selected,
       .nemo-window iconview:selected,
       .nemo-window treeview:selected {
-        background-color: #183b5d;
-        color: #e6edf5;
+        background-color: ${c.accentSoft};
+        color: ${c.foreground};
       }
 
       /* List view heaers */
       .nemo-window treeview header button {
-        background-color: #121a24;
-        color: #8e9bab;
-        border-color: #26364a;
+        background-color: ${c.surface};
+        color: ${c.foregroundMuted};
+        border-color: ${c.border};
         border-radius: 0;
         box-shadow: none;
       }
 
       .nemo-window treeview header button:hover {
-        background-color: #182230;
-        color: #e6edf5;
+        background-color: ${c.surfaceElevated};
+        color: ${c.foreground};
       }
 
       /* Discreet Scrollbars */
       .nemo-window scrollbar slider {
         min-width: 6px;
         min-height: 6px;
-        background-color: #536174;
+        background-color: ${c.inactive};
         border-radius: 999px;
       }
 
       .nemo-window scrollbar slider:hover {
-        background-color: #8e9bab;
+        background-color: ${c.foregroundMuted};
       }
 
       /* Nemo's secondary controls */
       .nemo-window button {
         background-image: none;
-        background-color: #182230;
-        color: #e6edf5;
-        border: 1px solid #26364a;
+        background-color: ${c.surfaceElevated};
+        color: ${c.foreground};
+        border: 1px solid ${c.border};
         border-radius: 6px;
         box-shadow: none;
         text-shadow: none;
       }
 
       .nemo-window button:hover {
-        background-color: #1d2a3a;
-        border-color: #36506c;
+        background-color: ${c.surfaceHover};
+        border-color: ${c.borderStrong};
       }
 
       .nemo-window button:active,
       .nemo-window button:checked {
-        background-color: #183b5d;
-        border-color: #2f6ea8;
-        color: #e6edf5;
+        background-color: ${c.accentSoft};
+        border-color: ${c.accent};
+        color: ${c.foreground};
       }
 
       .nemo-window button:disabled {
-        background-color: #0f1620;
-        border-color: #1b2938;
-        color: #536174;
+        background-color: ${c.surfaceLow};
+        border-color: ${c.borderMuted};
+        color: ${c.inactive};
       }
 
       /* Keep button groups together */
