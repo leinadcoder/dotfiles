@@ -4,6 +4,7 @@
 import QtQuick
 import QtQuick.Effects
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import qs
 import qs.components
@@ -43,6 +44,15 @@ PanelWindow {
     Connections {
         target: Volume
         function onAdjusted() { root.flash(); }
+    }
+
+    // `qs ipc call osd show|hold|hide`: show the OSD without changing the
+    // volume; `hold` keeps it up until `hide` (the screenshot test uses it).
+    IpcHandler {
+        target: "osd"
+        function show(): void { root.flash(); }
+        function hold(): void { root.flash(); hideTimer.stop(); }
+        function hide(): void { hideTimer.stop(); fade.start(); }
     }
 
     Connections {

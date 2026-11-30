@@ -152,7 +152,7 @@ PanelWindow {
                         width: parent.tileWidth
                         title: "Wi-Fi"
                         available: Network.hasWifi
-                        active: Network.wifiEnabled
+                        active: Network.hasWifi && Network.wifiEnabled
                         subtitle: !Network.hasWifi ? "No adapter"
                             : !Network.wifiEnabled ? "Off"
                             : Network.ssid !== "" ? Network.ssid

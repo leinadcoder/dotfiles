@@ -8,6 +8,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Notifications
 import qs.services
 
@@ -79,6 +80,13 @@ Singleton {
             const shown = root.popups.filter(p => p);
             root.popups = [n].concat(shown).slice(0, root.maxPopups);
         }
+    }
+
+    // `qs ipc call notifications clear|toggleDnd`
+    IpcHandler {
+        target: "notifications"
+        function clear(): void { root.clearAll(); }
+        function toggleDnd(): void { root.toggleDnd(); }
     }
 
     Connections {
