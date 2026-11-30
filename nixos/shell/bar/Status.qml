@@ -1,11 +1,11 @@
-// Right side of the bar: volume (Windows scale), battery, notification dot,
-// clock. No Wi-Fi or Bluetooth icons; those live in the control centre.
-// Clock, volume and battery open the control centre on this screen; the
-// module that opened it gets the active pill.
+// Right side of the bar: volume (Windows scale), Wi-Fi, battery,
+// notifications, clock, each with an icon. Every module opens the control
+// centre on this screen; the module that opened it gets the active pill.
 import QtQuick
 import Quickshell
 import Quickshell.Services.UPower
 import qs
+import qs.components
 import qs.services
 
 Row {
@@ -25,8 +25,12 @@ Row {
     BarModule {
         property real wheelDelta: 0
 
-        text: !Volume.ready ? "" : Volume.muted ? "Muted" : Volume.percent + "%"
+        text: Volume.ready ? Volume.percent + "%" : ""
         textColor: Volume.muted ? Theme.color.foregroundMuted : Theme.color.foreground
+        iconPath: Volume.muted ? Icons.speakerMuted
+            : Volume.percent === 0 ? Icons.speakerOff
+            : Volume.percent < 50 ? Icons.speaker
+            : Icons.speakerHigh
         visible: Volume.ready
         open: root.isOpenFrom("volume")
 
@@ -49,8 +53,28 @@ Row {
         }
     }
 
+    // ---- Network --------------------------------------------------------
+    // Wi-Fi strength (1-3 arcs), crossed out when Wi-Fi is off, dimmed when
+    // on but not connected; the Ethernet icon while a cable is connected.
+    BarModule {
+        visible: Network.hasWifi || Network.wired
+        open: root.isOpenFrom("network")
+        iconDelegate: WifiIcon {
+            wired: Network.wired
+            off: !Network.wifiEnabled
+            level: Network.ssid === "" ? 0
+                : Network.signal >= 67 ? 3
+                : Network.signal >= 34 ? 2
+                : 1
+        }
+
+        onClicked: Panels.toggleControlCentre(root.barScreen, "network")
+    }
+
     // ---- Battery --------------------------------------------------------
     BarModule {
+        id: battery
+
         readonly property var dev: UPower.displayDevice
         readonly property int percent: Math.round(dev.percentage * 100)
         readonly property bool charging: dev.state === UPowerDeviceState.Charging
@@ -58,6 +82,10 @@ Row {
 
         visible: dev.ready && dev.isLaptopBattery
         text: percent + "%"
+        iconDelegate: BatteryIcon {
+            percent: battery.percent
+            charging: battery.charging
+        }
         textColor: charging ? Theme.color.foreground
                  : percent <= 15 ? Theme.color.urgent
                  : percent <= 30 ? Theme.color.warning
@@ -68,27 +96,39 @@ Row {
         onClicked: Panels.toggleControlCentre(root.barScreen, "battery")
     }
 
-    // ---- Notification dot (unread) ----------------------------------------
-    Item {
-        visible: Notifications.unread
-        implicitWidth: Theme.bar.wsSize
-        implicitHeight: Theme.bar.height
+    // ---- Notifications --------------------------------------------------
+    // Bell, with a dot while something is unread; crossed out on Do not disturb.
+    BarModule {
+        open: root.isOpenFrom("notifications")
+        iconDelegate: Item {
+            implicitWidth: Theme.bar.iconSize
+            implicitHeight: Theme.bar.iconSize
 
-        Rectangle {
-            anchors.centerIn: parent
-            width: Theme.bar.wsSize
-            height: width
-            radius: width / 2
-            color: Theme.color.accentActive
+            Icon {
+                anchors.fill: parent
+                size: Theme.bar.iconSize
+                path: Notifications.dnd ? Icons.bellOff : Icons.bell
+                color: Notifications.dnd ? Theme.color.foregroundMuted : Theme.color.foreground
+            }
+
+            Rectangle {
+                visible: Notifications.unread
+                anchors {
+                    right: parent.right
+                    top: parent.top
+                    rightMargin: -1
+                    topMargin: -1
+                }
+                width: Theme.bar.badge
+                height: width
+                radius: width / 2
+                color: Theme.color.accentActive
+                border.width: 1
+                border.color: Theme.color.background
+            }
         }
 
-        MouseArea {
-            anchors.centerIn: parent
-            width: Theme.bar.pillHeight
-            height: Theme.bar.pillHeight
-            cursorShape: Qt.PointingHandCursor
-            onClicked: Panels.toggleControlCentre(root.barScreen, "clock")
-        }
+        onClicked: Panels.toggleControlCentre(root.barScreen, "notifications")
     }
 
     // ---- Clock ----------------------------------------------------------

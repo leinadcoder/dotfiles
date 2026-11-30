@@ -64,6 +64,13 @@ let
             readonly property int wsActiveSize: ${toString theme.bar.workspace.activeSize}
             readonly property int wsSize: ${toString theme.bar.workspace.size}
             readonly property real wsEmptyOpacity: ${toString theme.bar.workspace.emptyOpacity}
+            readonly property int iconSize: ${toString theme.bar.iconSize}
+            readonly property int iconGap: ${toString theme.bar.iconGap}
+            readonly property int batteryWidth: ${toString theme.bar.battery.width}
+            readonly property int batteryHeight: ${toString theme.bar.battery.height}
+            readonly property int batteryRadius: ${toString theme.bar.battery.radius}
+            readonly property real batteryBorder: ${toString theme.bar.battery.border}
+            readonly property int badge: ${toString theme.bar.badge}
             readonly property int pillHeight: ${toString theme.bar.pill.height}
             readonly property int pillPaddingX: ${toString theme.bar.pill.paddingX}
             readonly property int pillRadius: ${toString theme.bar.pill.radius}

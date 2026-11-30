@@ -123,6 +123,10 @@ in
       size = 7;                          # square
       emptyOpacity = 0.75;
     };
+    iconSize = 16;                       # status icons (volume, Wi-Fi, bell)
+    iconGap = 6;                         # icon -> text
+    battery = { width = 22; height = 11; radius = 3; border = 1.5; };
+    badge = 6;                           # unread dot on the bell
     # Highlight behind the module whose panel is open.
     pill = {
       height = 26;

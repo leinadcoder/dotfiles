@@ -13,6 +13,7 @@ Singleton {
     property bool wifiEnabled: false
     property bool hasWifi: false
     property string ssid: ""              // connected Wi-Fi network
+    property int signal: 0                // its strength, 0-100
     property bool wired: false            // ethernet connected
 
     // Network list (filled by scan()).
@@ -30,6 +31,7 @@ Singleton {
     function refresh() {
         if (!deviceProc.running) deviceProc.running = true;
         if (!radioProc.running) radioProc.running = true;
+        if (!signalProc.running) signalProc.running = true;
     }
 
     function scan() {
@@ -91,6 +93,26 @@ Singleton {
                 root.hasWifi = hasWifi;
             }
         }
+    }
+
+    // Signal of the network in use, from NetworkManager's last scan (no rescan).
+    Process {
+        id: signalProc
+        command: [Commands.nmcli, "-t", "-f", "IN-USE,SIGNAL", "device", "wifi", "list", "--rescan", "no"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const line = text.split("\n").find(l => l.startsWith("*"));
+                root.signal = line ? (parseInt(root.fields(line)[1]) || 0) : 0;
+            }
+        }
+    }
+
+    // Signal strength changes without NetworkManager events.
+    Timer {
+        interval: 30000
+        repeat: true
+        running: root.ssid !== ""
+        onTriggered: if (!signalProc.running) signalProc.running = true
     }
 
     Process {
