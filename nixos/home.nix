@@ -4,13 +4,17 @@ let
   theme = import ./theme.nix;
   c = theme.colors;
 
-  # After kanshi moves or enables an output, Hyprland 0.52 doesn't fully
-  # repaint the moved monitor: its bar stays partly black until something
-  # damages the whole screen. Force a full redraw once the profile settles.
-  # (The old waybar SIGUSR2 hook hid this by recreating the bar.)
+  # After kanshi moves or enables an output, Hyprland 0.52 doesn't always
+  # repaint all of it (a moved monitor's bar stayed partly black until
+  # something damaged the whole screen). Once the profile settles, damage
+  # every output: setting a `decoration:` keyword makes Hyprland repaint and
+  # re-layout all monitors. It is set to its current value (theme.nix), so
+  # nothing changes. Not `forcerendererreload`: that mode-sets every output a
+  # second time, which raced the first one ("Cannot commit when a page-flip
+  # is awaiting") and could leave a screen showing a stale frame.
   redrawOutputs = pkgs.writeShellScript "redraw-outputs" ''
     sleep 1
-    ${pkgs.hyprland}/bin/hyprctl dispatch forcerendererreload >/dev/null
+    ${pkgs.hyprland}/bin/hyprctl keyword decoration:dim_strength ${toString theme.focus.dimStrength} >/dev/null
   '';
 in
 {
