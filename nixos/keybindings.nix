@@ -65,6 +65,7 @@ in
       # Hyprland session actions.
       "$mod CTRL, R, exec, hyprctl reload"
       "$mod CTRL, Q, exit"
+      "$mod CTRL, L, exec, ${pkgs.systemd}/bin/loginctl lock-session"
 
       # Control centre (toggles, sliders, outputs, notifications, power)
       "$mod, N, exec, ${controlCentre} toggle"

@@ -59,6 +59,22 @@ PanelWindow {
         onTriggered: root.mapped = true
     }
 
+    // Fade in, dropping enterDrop px into place, when the bar first appears
+    // (after login) and after a remap. Hyprland's own layer fade is off for
+    // the bar (layerrule noanim, hyprland.nix), so this is the only one.
+    property real enter: 0
+
+    NumberAnimation {
+        id: enterAnim
+        target: root; property: "enter"
+        from: 0; to: 1
+        duration: Theme.bar.enterMs
+        easing.type: Easing.OutCubic
+    }
+
+    Component.onCompleted: enterAnim.restart()
+    onMappedChanged: if (mapped) enterAnim.restart()
+
     Rectangle {
         anchors {
             left: parent.left
@@ -66,6 +82,8 @@ PanelWindow {
             top: barArea.bottom
         }
         height: Theme.bar.shadowSize
+        opacity: root.enter
+        transform: Translate { y: (root.enter - 1) * Theme.bar.enterDrop }
         gradient: Gradient {
             GradientStop { position: 0.0; color: Theme.bar.shadow }
             GradientStop { position: 1.0; color: Theme.bar.shadowEnd }
@@ -82,6 +100,8 @@ PanelWindow {
         }
         height: Theme.bar.height
         color: Theme.bar.fill
+        opacity: root.enter
+        transform: Translate { y: (root.enter - 1) * Theme.bar.enterDrop }
 
         Row {
             // Workspace cells are wider than their marks (mark + gap) so the

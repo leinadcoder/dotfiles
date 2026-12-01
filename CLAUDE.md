@@ -36,15 +36,20 @@ sudo nixos-rebuild switch --flake .#coder
 nix flake show ~/apps/dotfiles/nixos
 ```
 
-**Screenshot test of the desktop (bar, control centre, OSD):**
+**Screenshot tests (desktop, login screen, wallpaper):**
 
 ```bash
 cd ~/apps/dotfiles/nixos
-nix build -L .#checks.x86_64-linux.desktop-visual   # or: nix flake check
-./tests/update-baselines.sh                          # after an intentional visual change
+nix flake check                                      # all three, or one:
+nix build -L .#checks.x86_64-linux.desktop-visual    # also greeter-visual, tsukimi
+./tests/update-baselines.sh [package…]               # after an intentional visual change
 ```
 
-`tests/desktop-visual.nix` boots the real system modules in a 1920x1080 VM, autologins into Hyprland, drives the shell with `qs ipc call` (idle, `controlCentre open`, `osd hold`), captures with grim and compares against `tests/baselines/*.png` (clock masked, VM date pinned to 2026-01-15 so the control centre's calendar is stable, 0.5% fuzz, 2000-pixel limit). ~1 min per run; cached when nothing in the system changed. Shots and diff images are in the build output.
+- `tests/desktop-visual.nix` boots the real system modules in a 1920x1080 VM, autologins into Hyprland, drives the shell with `qs ipc call` (idle, `controlCentre open`, `osd hold`), then locks with `loginctl lock-session` (lock screen), captures with grim and compares against `tests/baselines/*.png`.
+- `tests/greeter-visual.nix` boots without autologin and shoots the Quickshell login screen as the `greeter` user: `greeter-waiting`, and `greeter-wrong` after a wrong password.
+- `tests/tsukimi.nix` (no VM) renders the wallpaper at 23:00, 06:30, 13:00 and 19:00 (960x540) against `tsukimi-{night,dawn,day,dusk}.png`.
+- `tests/common.nix` holds what they share: the VM date pinned to 2026-01-15 10:00 UTC (calendar and wallpaper stable, Tsukimi timer off), and the compare (per-state masks for clocks, the blinking cursor and the battery, 0.5% fuzz, 2000-pixel limit).
+- `update-baselines.sh` records `desktop-visual-screenshots`, `greeter-visual-screenshots` and `tsukimi-renders` (or only the packages named). VM tests take ~1 min each and are cached when nothing changed; shots and diff images are in the build output. If VMs suddenly crawl, check the CPU clock (`grep MHz /proc/cpuinfo`): a bad charger once pinned it at 400 MHz and Hyprland aborted at startup in the VM.
 
 **Collect garbage (old generations):**
 
@@ -62,7 +67,8 @@ The flake (`flake.nix`) is pinned to `nixos-25.11` / `home-manager release-25.11
 - `system-packages.nix` — system-wide packages
 - `modules/graphics.nix` — GPU / display driver settings
 - `modules/audio-loudness.nix` — PipeWire smart filter (compressor + limiter, swh LADSPA) in front of the internal analog sink to match Windows' MaxxAudio loudness; tune gain at the top of the file
-- `modules/greeter.nix` — login screen: greetd → Hyprland (greeter-only config) → regreet, styled from `theme.nix`; runs kanshi with the same profiles as the user session so only one monitor shows the prompt
+- `modules/tsukimi.nix` — Tsukimi wallpaper: system service + 15-min timer (also before `greetd`) runs `wallpaper/` (`tsukimi.py`, palette = `theme.wallpaper` as JSON) as user `tsukimi` into `/var/cache/tsukimi/current.png` (3840x2160, written to `.tmp` then renamed), the one picture for hyprpaper, hyprlock and the login/lock screens. Deterministic for a date and time; `tsukimi OUT W H [YYYY-MM-DD HH:MM]` renders by hand
+- `modules/greeter.nix` — login screen: greetd → Hyprland (greeter-only config, runs kanshi with the same profiles as the user session) → `qs -p <greeter shell>/greeter.qml` (the Quickshell greeter, board A; a carousel with 2+ users). Builds the shell with `shell-config.nix` plus a generated `Greeter.qml` (every `isNormalUser` with description and avatar, the session command = `Exec` of Hyprland's session file + `XDG_SESSION_TYPE=wayland`, keyboard label, `/var/lib/qs-greeter/last-user`). Quickshell's cache/state go to `/var/cache/qs-greeter`. `programs.regreet` is still configured but unused until it is removed
 
 **Shared data**:
 - `display-profiles.nix` — kanshi profiles (pure list), used by `home.nix` and `modules/greeter.nix`; edit monitor layouts here
@@ -74,14 +80,14 @@ The flake (`flake.nix`) is pinned to `nixos-25.11` / `home-manager release-25.11
 - `packages.nix` — user packages
 - `hyprland.nix` — Hyprland compositor config
 - `keybindings.nix` — Hyprland key bindings
-- `quickshell.nix` — Quickshell desktop shell (top bar, volume OSD, notification server with popups and history, control centre: toggles, sliders, outputs, notifications, power; `qs ipc call controlCentre toggle|power` on Super+N / Super+Shift+Q). Brightness (control-centre slider, brightness keys via `qs ipc call brightness up|down`, with the OSD) is per screen: `brightnessctl` for the laptop panel, `ddcutil` (DDC/CI, VCP 0x10) for external monitors. The shell owns `org.freedesktop.Notifications`, so no other notification daemon may run. Long-running child processes must go through `Commands.setpriv` (`--pdeathsig TERM`), or they outlive a killed shell. Builds `shell/` plus generated `Theme.qml` (from `theme.nix`), `Audio.qml` (from `audio-curve.nix`) and `Commands.qml` (store paths) into one store dir linked as `~/.config/quickshell`; started by `qs` in `autostart.nix`. Quickshell is 0.2.1: don't read `Hyprland.activeToplevel`/`focusedMonitor` (they can dangle and segfault the shell)
+- `quickshell.nix` — Quickshell desktop shell (top bar, volume OSD, notification server with popups and history, control centre: toggles, sliders, outputs, notifications, power; `qs ipc call controlCentre toggle|power` on Super+N / Super+Shift+Q). Brightness (control-centre slider, brightness keys via `qs ipc call brightness up|down`, with the OSD) is per screen: `brightnessctl` for the laptop panel, `ddcutil` (DDC/CI, VCP 0x10) for external monitors. The shell owns `org.freedesktop.Notifications`, so no other notification daemon may run. Long-running child processes must go through `Commands.setpriv` (`--pdeathsig TERM`), or they outlive a killed shell. `shell-config.nix` (a plain function `{ pkgs, lib, extraFiles ? {} }`, shared with the greeter) builds `shell/` plus generated `Theme.qml` (from `theme.nix`), `Audio.qml` (from `audio-curve.nix`) and `Commands.qml` (store paths) into one store dir; `quickshell.nix` adds `Session.qml` and links it as `~/.config/quickshell`; started by `qs` in `autostart.nix`. Quickshell is 0.2.1: don't read `Hyprland.activeToplevel`/`focusedMonitor` (they can dangle and segfault the shell). The bar fades in (`theme.bar.enter`) on startup and after a remap; Hyprland's layer animation is off for it (`noanim, quickshell-bar`). `shell/login/` holds the login/lock building blocks shared by both screens (plus `Avatar.qml` and `UserCarousel.qml` for the greeter): `Prompt.qml` (the `❯ ••••█` line; the owner authenticates on `submitted(password)` and answers `fail()`/`succeed()`), `LoginSurface.qml` (wallpaper + dim + fading content; reloads the picture through a `FileView` watch), `PowerButtons.qml`, `CornerLabel.qml`, `CapsLock.qml` (singleton, from `hyprctl devices -j`); their sizes and timings are `theme.nix` `login`/`lock`/`prompt`/`corner`, exposed as `Theme.login.*` etc. `shell/lock.qml` is the lock screen, a separate instance (`qs -p <shell>/lock.qml`): `WlSessionLock`, PAM service `qs-lock`, prompt only on the focused screen, `Session.qml` (generated: user, host, keyboard label). Every lock goes `loginctl lock-session` (control centre, Super+Ctrl+L, idle, before sleep) → hypridle `lock_cmd` = the `lock-screen` script (option `desktop.lockScreen`), which falls back to hyprlock if the lock screen fails to load or dies (`misc.allow_session_lock_restore`).
 - `rofi.nix` — app launcher
 - `ghostty.nix` — terminal emulator
 - `zsh.nix` — shell
 - `autostart.nix` — session autostart
-- `hyprpaper.nix` — wallpaper (expects image at `~/Pictures/wallpapers/nixos-hyprland.jpg`)
-- `modules/hyprlock.nix` — screen lock
-- `modules/hypridle.nix` — idle daemon
+- `hyprpaper.nix` — wallpaper: shows `/var/cache/tsukimi/current.png`; a user path unit (`tsukimi-reload`) reloads it when the timer redraws it, alternating between two spellings of the path because hyprpaper caches images by path
+- `modules/hyprlock.nix` — fallback screen lock (the lock-screen script runs it when `shell/lock.qml` fails)
+- `modules/hypridle.nix` — idle daemon; `lock_cmd` is `config.desktop.lockScreen`
 
 ## Theme system
 

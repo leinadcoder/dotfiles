@@ -8,10 +8,12 @@
     ./modules/graphics.nix
     ./modules/greeter.nix
     ./modules/audio-loudness.nix
+    ./modules/tsukimi.nix
     ./system-packages.nix
   ];
 
-  security.pam.services.hyprlock = {};
+  security.pam.services.hyprlock = {};   # fallback lock screen
+  security.pam.services.qs-lock = {};    # Quickshell lock screen (shell/lock.qml)
 
   # Host identity.
   networking.hostName = "coder";

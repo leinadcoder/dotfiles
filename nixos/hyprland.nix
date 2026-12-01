@@ -140,6 +140,9 @@ in
         force_default_wallpaper = 0;
         mouse_move_enables_dpms = true;
         key_press_enables_dpms = true;
+        # If the lock screen dies, the session stays locked and hyprlock can
+        # take it over (quickshell.nix lock-screen script).
+        allow_session_lock_restore = true;
       };
 
       gesture = [ 
@@ -148,8 +151,10 @@ in
 
       # Blur behind the shell's popovers (OSD, control centre, notifications).
       # ignorealpha keeps their shadows unblurred (see theme.nix). The bar
-      # ("quickshell-bar") is deliberately not blurred.
+      # ("quickshell-bar") is deliberately not blurred, and fades in by
+      # itself (shell/Bar.qml), so Hyprland doesn't animate it.
       layerrule = [
+        "noanim, quickshell-bar"
         "blur, quickshell-popover"
         "ignorealpha ${toString theme.popover.blurIgnoreAlpha}, quickshell-popover"
       ];

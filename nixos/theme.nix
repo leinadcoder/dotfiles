@@ -35,6 +35,7 @@ let
     urgent = "#ff9b8f";
     urgentSoft = "#3a2226";              # tinted background for urgent buttons
     shadow = "#000000";
+    deep = "#070b10";                    # darkest navy: the wallpaper's ridges and water, the login dim
   };
 
   metrics = {
@@ -97,10 +98,124 @@ in
   # Translucent panels outside the shell: rofi's window, the greeter frame.
   surfaceTranslucent = { hex = colors.surface; alpha = 0.91; };
 
-  # Lock screen (modules/hyprlock.nix).
+  # Lock screen. inputFill/textShadow: hyprlock (modules/hyprlock.nix, the
+  # fallback); the rest: the Quickshell lock (shell/lock.qml). Sizes in
+  # logical px, letter spacing in em.
   lock = {
     inputFill = { hex = colors.surface; alpha = 0.90; };
     textShadow = { hex = colors.shadow; alpha = 0.60; };
+
+    dim = { hex = colors.shadow; alpha = 0.34; };   # over the wallpaper
+    top = 0.26;                          # clock top, fraction of the screen height
+    clock = {
+      size = 104;
+      weight = 300;                      # Light
+      letterSpacing = -0.02;
+      format = "HH:mm";
+      shadow = { y = 4; blur = 18; color = { hex = colors.shadow; alpha = 0.45; }; };
+    };
+    date = {
+      size = 17;
+      gap = 14;                          # under the clock
+      format = "dddd, d MMMM yyyy";
+    };
+  };
+
+  # Login screen (shell/greeter.qml). Sizes in logical px, times in ms.
+  login = {
+    dim = { hex = colors.deep; alpha = 0.22; };     # over the wallpaper
+    top = 0.32;                          # avatar top, fraction of the screen height
+    avatar = {
+      size = 112;
+      ring = 2;
+      ringColor = { hex = colors.accentActive; alpha = 0.35; };
+      shadow = { y = 14; blur = 36; color = { hex = colors.shadow; alpha = 0.50; }; };
+      fill = colors.accentSoft;          # behind the picture, or the initial
+      initial = { size = 44; weight = 500; };  # a user without a picture
+    };
+    name = {
+      size = 24;
+      weight = 600;
+      gap = 18;                          # under the avatar
+    };
+    clock = {
+      size = 14;
+      top = 28;
+      letterSpacing = 0.02;
+      format = "ddd d MMM  HH:mm";
+    };
+    # Restart and shut down, bottom right; the first click arms (urgentSoft
+    # fill, urgent edge and icon, as the control centre's PowerRow).
+    power = {
+      size = 44;
+      radius = 22;
+      gap = 10;                          # between the buttons
+      right = 32;
+      bottom = 24;
+      iconSize = 18;
+      fill = { hex = colors.surface; alpha = 0.55; };
+      borderWidth = 1;
+      border = { hex = colors.border; alpha = 0.70; };
+      note = { size = 12; height = 16; gap = 8; };  # "Click … again to confirm", above
+      disarmMs = 3000;
+    };
+    # Two or more users (board D): ← [side] [selected] [side] →, pips under
+    # the prompt. Arrows look like the power buttons.
+    carousel = {
+      arrowGap = 28;                     # arrow <-> avatar strip
+      stripWidth = 360;
+      stripHeight = 120;
+      gap = 40;                          # between avatars
+      side = {
+        size = 68;
+        opacity = 0.45;
+        fill = colors.surface;
+        initialSize = 26;
+        shadow = { y = 8; blur = 20; color = { hex = colors.shadow; alpha = 0.40; }; };
+      };
+      switchMs = 250;
+      pip = { size = 6; gap = 8; top = 34; };  # top: under the prompt line
+    };
+  };
+
+  # The shell prompt `❯ ••••█` shared by the login and lock screens
+  # (shell/login/Prompt.qml). Sizes in logical px, times in ms.
+  prompt = {
+    size = 18;                           # fonts.monospace
+    height = 34;                         # the line's row
+    glyph = "❯";                         # accentActive
+    glyphGap = 12;                       # glyph -> first dot
+    prefixGap = 10;                      # "leinad@coder" -> glyph (lock)
+    dot = "•";
+    dotSpacing = 4;
+    cursor = {
+      width = 10;
+      height = 22;
+      radius = 1;
+      gap = 6;                           # after the last dot
+      gapEmpty = 10;                     # after the glyph, nothing typed
+    };
+    blinkMs = 530;                       # on, then off
+    solidAfterKeyMs = 500;               # solid while typing, blinks again after
+    checkingHintDelayMs = 300;           # "Checking…" only if PAM is slower
+    pulse = { ms = 900; min = 0.35; };   # cursor while checking
+    shake = { ms = 360; keyframes = [ 0 (-10) 9 (-6) 3 0 ]; };
+    wrongMs = 2000;                      # urgent cursor and hint, or until a key
+    hint = { size = 12; height = 18; gap = 12; };
+    width = { login = 280; lock = 380; };   # fixed: the line never re-centres
+    gapAbove = { login = 26; lock = 64; };  # under the name / the date
+  };
+
+  # Both screens.
+  surfaceFadeMs = 200;                   # content in/out on lock, unlock, login
+  corner = {                             # keyboard layout (left), battery (right, lock)
+    side = 32;
+    bottom = 30;
+    size = 12;                           # foregroundMuted
+    gap = 8;                             # icon -> text
+    keyboardIcon = 16;
+    batteryIcon = 18;
+    iconStroke = 1.6;
   };
 
   # Quickshell desktop shell (shell/, quickshell.nix writes these into
@@ -127,6 +242,8 @@ in
     iconGap = 6;                         # icon -> text
     battery = { width = 22; height = 11; radius = 3; border = 1.5; };
     badge = 6;                           # unread dot on the bell
+    # On startup (and after a remap) the bar fades in, dropping into place.
+    enter = { ms = 400; drop = 8; };
     # Highlight behind the module whose panel is open.
     pill = {
       height = 26;
@@ -200,6 +317,31 @@ in
     # CSS `0 10px 28px rgba(0,0,0,.45)`.
     shadow = [
       { y = 10; blur = 28; color = { hex = colors.shadow; alpha = 0.45; }; }
+    ];
+  };
+
+  # Tsukimi wallpaper (wallpaper/): passed to the generator as one JSON file.
+  # `keys` is the time-of-day table, interpolated linearly between hours:
+  # sky top, sky at the horizon, the band along the horizon, star alpha,
+  # moon height (fraction of the screen from the top) and moon alpha.
+  # All blues; the only warm hint is the band at dawn and dusk.
+  wallpaper = {
+    deep = colors.deep;                  # ridges, deep water, shoreline
+    moon = "#c9d4e0";                    # moon disc and stars
+    moonShade = "#9fb3c8";               # mixed 40% into the disc
+    halo = "#3d6a96";                    # glow around the moon
+    glitter = colors.accentActive;       # tint of the moon's path on the water
+    rake = colors.border;                # raked lines on the far water
+    keys = [
+      { hour = 0;   skyTop = "#05080d"; horizon = "#0f2136"; band = "#14304d"; stars = 1.00; moonHeight = 0.22; moonAlpha = 1.00; }
+      { hour = 5;   skyTop = "#070c14"; horizon = "#14283f"; band = "#1b3b60"; stars = 0.70; moonHeight = 0.30; moonAlpha = 0.95; }
+      { hour = 6.5; skyTop = "#0b1828"; horizon = "#2a4a6c"; band = "#6a5a6a"; stars = 0.10; moonHeight = 0.40; moonAlpha = 0.55; }
+      { hour = 9;   skyTop = "#13304d"; horizon = "#35587a"; band = "#4d6d8e"; stars = 0.00; moonHeight = 0.46; moonAlpha = 0.25; }
+      { hour = 13;  skyTop = "#16365a"; horizon = "#3c6184"; band = "#5679a0"; stars = 0.00; moonHeight = 0.46; moonAlpha = 0.18; }
+      { hour = 17;  skyTop = "#11294a"; horizon = "#2e4c70"; band = "#4a5a78"; stars = 0.00; moonHeight = 0.42; moonAlpha = 0.30; }
+      { hour = 19;  skyTop = "#0a1424"; horizon = "#1f3753"; band = "#5b4a5e"; stars = 0.15; moonHeight = 0.34; moonAlpha = 0.80; }
+      { hour = 21;  skyTop = "#06090f"; horizon = "#11243a"; band = "#183552"; stars = 0.85; moonHeight = 0.26; moonAlpha = 1.00; }
+      { hour = 24;  skyTop = "#05080d"; horizon = "#0f2136"; band = "#14304d"; stars = 1.00; moonHeight = 0.22; moonAlpha = 1.00; }
     ];
   };
 
