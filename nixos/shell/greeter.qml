@@ -32,6 +32,7 @@ ShellRoot {
     readonly property string promptScreen: Panels.focusedScreen()?.name ?? ""
 
     property Item asker: null                  // the prompt waiting for greetd
+    property bool waiting: false               // asker has no answer yet
     property string password: ""
     property bool recreate: false              // create a session once the old one is cancelled
     property bool launching: false
@@ -49,6 +50,7 @@ ShellRoot {
     function login(prompt, text) {
         asker = prompt;
         password = text;
+        waiting = true;
         if (Greetd.state === GreetdState.Inactive) {
             Greetd.createSession(user.name);
         } else {
@@ -59,12 +61,14 @@ ShellRoot {
 
     function failed() {
         password = "";
+        waiting = false;
         if (asker)
             asker.fail();
     }
 
     function ready() {
         password = "";
+        waiting = false;
         launching = true;
         if (asker)
             asker.succeed();
@@ -81,8 +85,8 @@ ShellRoot {
                 return;                        // info or error text
             if (echoResponse || root.password === "") {
                 // Only a password prompt is expected (pam_unix).
-                Greetd.cancelSession();
                 root.failed();
+                Greetd.cancelSession();
                 return;
             }
             Greetd.respond(root.password);
@@ -103,9 +107,20 @@ ShellRoot {
         }
 
         function onStateChanged() {
-            if (Greetd.state === GreetdState.Inactive && root.recreate) {
+            if (Greetd.state !== GreetdState.Inactive)
+                return;
+            if (root.recreate) {
                 root.recreate = false;
                 Greetd.createSession(root.user.name);
+            } else if (root.waiting) {
+                // Quickshell dropped the session without an answer (it
+                // cancels on a reply it cannot read): never leave the prompt
+                // checking forever; clear it so the password can be retyped.
+                console.warn("greetd: the session ended without an answer");
+                root.password = "";
+                root.waiting = false;
+                if (root.asker)
+                    root.asker.reset();
             }
         }
     }
