@@ -1,0 +1,38 @@
+--- a/src/services/greetd/connection.cpp
++++ b/src/services/greetd/connection.cpp
+@@ -159,12 +159,22 @@
+ 	this->setActive(false);
+ }
+ 
++// greetd writes the length and the body of a reply separately, so a reply
++// can arrive in pieces, and several can arrive at once: handle each complete
++// reply and leave a partial one in the socket until the rest arrives.
++// (Backport of the fix in Quickshell 0.3, which uses its StreamReader.)
+ void GreetdConnection::onSocketReady() {
+-	qint32 length = 0;
++	while (this->socket.bytesAvailable() >= static_cast<qint64>(sizeof(qint32))) {
++		qint32 length = 0;
++		this->socket.peek(reinterpret_cast<char*>(&length), sizeof(qint32));
++		if (this->socket.bytesAvailable() < static_cast<qint64>(sizeof(qint32)) + length) return;
+ 
+-	this->socket.read(reinterpret_cast<char*>(&length), sizeof(qint32));
++		this->socket.skip(sizeof(qint32));
++		this->onMessage(this->socket.read(length));
++	}
++}
+ 
+-	auto text = this->socket.read(length);
++void GreetdConnection::onMessage(const QByteArray& text) {
+ 	auto json = QJsonDocument::fromJson(text).object();
+ 	auto type = json.value("type").toString();
+ 
+--- a/src/services/greetd/connection.hpp
++++ b/src/services/greetd/connection.hpp
+@@ -63,6 +63,7 @@
+ 	explicit GreetdConnection();
+ 
+ 	void sendRequest(const QJsonObject& json);
++	void onMessage(const QByteArray& text);
+ 	void setActive(bool active);
+ 	void setInactive();
+ 

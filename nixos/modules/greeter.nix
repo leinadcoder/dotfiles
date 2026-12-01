@@ -40,6 +40,15 @@ let
       -alpha off -compose CopyOpacity -composite png:$out
   '';
 
+  # Quickshell 0.2.1 reads a greetd reply as if it always arrived whole;
+  # greetd writes the length and the body separately, so on a busy CPU the
+  # greeter read an empty reply, cancelled the login silently and lost its
+  # place in the stream (stuck at "checking"). Backport of the 0.3 fix; only
+  # the greeter talks to greetd, so the desktop shell keeps the stock package.
+  quickshell = pkgs.quickshell.overrideAttrs (old: {
+    patches = (old.patches or [ ]) ++ [ ../patches/quickshell-greetd-partial-replies.patch ];
+  });
+
   greeterUser = config.services.greetd.settings.default_session.user;
   stateDir = "/var/lib/qs-greeter";            # last-user, written by the greeter
   cacheDir = "/var/cache/qs-greeter";          # Quickshell's cache and state
@@ -141,7 +150,7 @@ in
     env = XDG_STATE_HOME,${cacheDir}/state
 
     exec-once = ${pkgs.kanshi}/bin/kanshi --config /etc/greetd/kanshi.conf
-    exec-once = ${pkgs.quickshell}/bin/qs -p ${greeterShell}/greeter.qml; ${hyprland}/bin/hyprctl dispatch exit
+    exec-once = ${quickshell}/bin/qs -p ${greeterShell}/greeter.qml; ${hyprland}/bin/hyprctl dispatch exit
 
     input {
       kb_layout = ${xkb.layout}
