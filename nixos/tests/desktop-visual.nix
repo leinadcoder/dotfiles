@@ -81,9 +81,10 @@ pkgs.testers.runNixOSTest {
             f"runuser -u ${username} -- env XDG_RUNTIME_DIR={runtime} "
             f"WAYLAND_DISPLAY={wayland} HYPRLAND_INSTANCE_SIGNATURE={signature} "
         )
-        qs = as_user + "/etc/profiles/per-user/${username}/bin/qs ipc call "
+        qs_bin = as_user + "/etc/profiles/per-user/${username}/bin/qs "
+        qs = qs_bin + "ipc call "
         coder.wait_until_succeeds(
-            as_user + "/etc/profiles/per-user/${username}/bin/qs ipc show | grep -q controlCentre",
+            qs_bin + "ipc show | grep -q controlCentre",
             timeout=120,
         )
         # Let UPower, PipeWire and NetworkManager settle into the bar.
@@ -124,12 +125,20 @@ pkgs.testers.runNixOSTest {
         time.sleep(1)
 
         # Lock as hypridle would (logind Lock -> lock_cmd -> lock-screen),
-        # then wait for the wallpaper and the 200 ms fade-in.
+        # wait until the compositor has confirmed the lock (before that the
+        # desktop is still on screen, and its wallpaper would satisfy the
+        # wallpaper probe), then for the wallpaper and the 200 ms fade-in.
         session = coder.succeed(
             "loginctl list-sessions --no-legend | awk '$3 == \"${username}\" && $4 == \"seat0\" { print $1; exit }'"
         ).strip()
         coder.succeed(as_user + f"loginctl lock-session {session}")
-        coder.wait_until_succeeds("pgrep -f 'quickshell.*lock\\.qml'", timeout=30)
+        lock_pid = coder.wait_until_succeeds(
+            "pgrep -n -f 'quickshell.*lock\\.qml'", timeout=30
+        ).strip()
+        coder.wait_until_succeeds(
+            qs_bin + f"ipc --pid {lock_pid} call lock locked | grep -qx true",
+            timeout=30,
+        )
         wait_for_wallpaper(coder, as_user)
         shot("lock")
 
