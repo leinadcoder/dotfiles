@@ -60,8 +60,8 @@ in
       };
 
       general = {
-        gaps_in = 4;
-        gaps_out = 4;
+        gaps_in = 1;
+        gaps_out = 2;
         border_size = 1;
 
         # Qtile used MonadTall/MonadWide/Max. Master is the closest initial
