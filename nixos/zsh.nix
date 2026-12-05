@@ -13,7 +13,7 @@
     # AUTO_CD: type a dir name to cd into it.
     # EXTENDED_GLOB: powerful globbing, e.g. ls **/*.py
     # HIST_IGNORE_ALL_DUPS / SHARE_HISTORY: sane, shared history across shells.
-    initExtra = ''
+    initContent = ''
       setopt AUTO_CD
       setopt EXTENDED_GLOB
       setopt HIST_IGNORE_ALL_DUPS
