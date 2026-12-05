@@ -11,6 +11,7 @@
 import QtQuick
 import QtQuick.Effects
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Pam
 import Quickshell.Services.UPower
@@ -91,6 +92,14 @@ ShellRoot {
             sessionLock.locked = false;
             Qt.quit();
         }
+    }
+
+    // `qs ipc --pid <pid> call lock locked`: true once the compositor has
+    // confirmed the lock (every screen shows a lock surface). The screenshot
+    // test waits for it, since the process starts well before that.
+    IpcHandler {
+        target: "lock"
+        function locked(): bool { return sessionLock.secure; }
     }
 
     WlSessionLock {
